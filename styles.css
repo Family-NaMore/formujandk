@@ -1,0 +1,187 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #f7f5ff;
+    color: #292344;
+}
+
+.encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 25px 8%;
+}
+
+.logo {
+    font-size: 28px;
+    font-weight: 800;
+    color: #652de0;
+}
+
+.logo span {
+    color: #ec4899;
+}
+
+.boton-login {
+    text-decoration: none;
+    background: white;
+    padding: 12px 22px;
+    border-radius: 12px;
+    color: #652de0;
+    font-weight: 700;
+    box-shadow: 0 4px 15px #ddd5f5;
+}
+
+.hero {
+    margin: 25px auto;
+    width: 88%;
+    padding: 80px 30px;
+    text-align: center;
+    border-radius: 35px;
+    color: white;
+    background: linear-gradient(120deg, #652de0, #3875ee, #ec4899);
+    box-shadow: 0 20px 45px #bba9ed;
+}
+
+.etiqueta {
+    display: inline-block;
+    padding: 10px 18px;
+    border: 1px solid #ffffff66;
+    border-radius: 30px;
+    margin-bottom: 25px;
+    font-size: 12px;
+    letter-spacing: 2px;
+}
+
+.hero h1 {
+    font-size: clamp(40px, 7vw, 75px);
+    line-height: 1.1;
+    margin-bottom: 20px;
+}
+
+.hero h1 span {
+    color: #ffe1f1;
+}
+
+.hero p {
+    max-width: 600px;
+    margin: 0 auto 30px;
+    line-height: 1.8;
+    font-size: 17px;
+}
+
+.boton-principal {
+    display: inline-block;
+    background: white;
+    color: #652de0;
+    text-decoration: none;
+    padding: 16px 28px;
+    border-radius: 14px;
+    font-weight: 800;
+}
+
+.boton-principal:hover {
+    transform: translateY(-3px);
+}
+
+.estadisticas {
+    display: flex;
+    justify-content: center;
+    gap: 65px;
+    margin-top: 55px;
+}
+
+.estadisticas div {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.estadisticas strong {
+    font-size: 25px;
+}
+
+.estadisticas small {
+    opacity: 0.85;
+}
+
+.funciones {
+    text-align: center;
+    padding: 65px 8%;
+}
+
+.funciones h2 {
+    font-size: 34px;
+}
+
+.subtitulo {
+    color: #817b94;
+    margin: 12px 0 35px;
+}
+
+.tarjetas {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+}
+
+.tarjeta {
+    background: white;
+    padding: 35px 25px;
+    border-radius: 22px;
+    box-shadow: 0 8px 25px #ddd6f2;
+    text-align: left;
+}
+
+.icono {
+    width: 50px;
+    height: 50px;
+    display: grid;
+    place-items: center;
+    border-radius: 15px;
+    font-size: 25px;
+    margin-bottom: 20px;
+}
+
+.morado { background: #eee5ff; color: #773de0; }
+.azul { background: #e2efff; color: #3479e8; }
+.rosa { background: #ffe4f1; color: #e83f91; }
+
+.tarjeta h3 {
+    margin-bottom: 12px;
+}
+
+.tarjeta p {
+    color: #817b94;
+    line-height: 1.6;
+}
+
+footer {
+    text-align: center;
+    padding: 30px;
+    color: #817b94;
+}
+
+@media (max-width: 700px) {
+    .tarjetas {
+        grid-template-columns: 1fr;
+    }
+
+    .estadisticas {
+        gap: 25px;
+    }
+
+    .hero {
+        padding: 55px 20px;
+    }
+
+    .encabezado {
+        padding: 20px 5%;
+    }
+}

@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FormuPro | Iniciar sesión</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="encabezado">
+    <div class="logo">Formu<span>Pro</span></div>
+    <a href="index.html" class="boton-login">Inicio</a>
+</header>
+
+<main class="funciones">
+    <div class="tarjeta" style="max-width:450px;margin:auto;">
+        <h2>Bienvenido</h2>
+        <p class="subtitulo">Ingresa a tu panel de administración.</p>
+
+        <form id="loginForm">
+            <input
+                type="email"
+                id="correo"
+                placeholder="Correo electrónico"
+                required
+                style="width:100%;padding:14px;margin:10px 0;border:1px solid #ddd;border-radius:10px;"
+            >
+
+            <input
+                type="password"
+                id="contrasena"
+                placeholder="Contraseña"
+                required
+                style="width:100%;padding:14px;margin:10px 0;border:1px solid #ddd;border-radius:10px;"
+            >
+
+            <button class="boton-principal" type="submit">
+                Iniciar sesión
+            </button>
+        </form>
+
+        <p id="mensajeLogin" style="margin-top:20px;"></p>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+
+<script>
+document.getElementById("loginForm").addEventListener("submit", async function(evento) {
+    evento.preventDefault();
+
+    const correo = document.getElementById("correo").value;
+    const contrasena = document.getElementById("contrasena").value;
+    const mensaje = document.getElementById("mensajeLogin");
+
+    mensaje.textContent = "Verificando acceso...";
+
+    const { error } = await supabaseClient.auth.signInWithPassword({
+        email: correo,
+        password: contrasena
+    });
+
+    if (error) {
+        mensaje.textContent = "Error: " + error.message;
+        mensaje.style.color = "red";
+        return;
+    }
+
+    window.location.href = "admin.html";
+});
+</script>
+
+</body>
+</html>
