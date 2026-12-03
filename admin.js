@@ -178,9 +178,7 @@ async function eliminarFormulario(id) {
 // ===================================
 
 function obtenerEnlaceFormulario(id) {
-    const enlace = new URL("formulario.html", window.location.href);
-    enlace.searchParams.set("id", id);
-    return enlace.href;
+    return `https://family-namore.github.io/formujandk/formulario.html?id=${id}`;
 }
 
 function abrirFormulario(id) {
