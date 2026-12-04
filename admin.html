@@ -10,12 +10,46 @@
     body {
         visibility: hidden;
     }
+/* LOGO MODERNO FORMUJANDK */
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 27px;
+    font-weight: 800;
+    color: #4C1D95;
+    letter-spacing: -1px;
+}
+
+.logo-icono {
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #7C3AED, #2563EB);
+    color: white;
+    font-size: 25px;
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.25);
+}
+
+.logo-texto > span {
+    background: linear-gradient(90deg, #9333EA, #2563EB);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
 </style>
 </head>
 <body>
 
 <header class="encabezado">
-    <div class="logo">Formu<span>JANDK</span></div>
+    <div class="logo">
+    <span class="logo-icono">✓</span>
+    <span class="logo-texto">Formu<span>JANDK</span></span>
+</div>
     <a href="index.html" class="boton-login">Ver página</a>
 </header>
 
