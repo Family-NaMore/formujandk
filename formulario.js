@@ -270,7 +270,8 @@ function actualizarPreguntasCondicionales() {
             ? seleccionados[0]
             : campoNormal?.value || "";
 
-        const mostrar = valorActual === pregunta.condicion.valor;
+        const mostrar = seleccionados.includes(pregunta.condicion.valor) ||
+    valorActual === pregunta.condicion.valor;
 
         contenedor.style.display = mostrar ? "" : "none";
 
