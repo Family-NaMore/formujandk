@@ -1049,3 +1049,27 @@ async function detenerEscaner() {
 // ===================================
 
 cargarFormularios();
+
+// ===================================
+// VER TODAS LAS RESPUESTAS
+// ===================================
+
+async function abrirTodasLasRespuestas() {
+    const principal = document.querySelector("main");
+
+    principal.innerHTML = `
+        <button class="boton-principal" onclick="volver()">
+            ← Volver al panel
+        </button>
+
+        <h2>Respuestas recibidas</h2>
+
+        <div id="listaRespuestas"></div>
+
+        <h2>Estadísticas generales</h2>
+
+        <div id="estadisticasRespuestas"></div>
+    `;
+
+    await cargarRespuestas();
+}
