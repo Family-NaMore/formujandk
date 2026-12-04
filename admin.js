@@ -1328,3 +1328,26 @@ function mostrarEstadisticas(respuestas) {
         contenedor.appendChild(tarjeta);
     });
 }
+
+async function abrirRespuestas(id) {
+    const principal = document.querySelector("main");
+
+    principal.innerHTML = `
+        <h2>Respuestas del formulario</h2>
+
+        <button class="boton-principal"
+            onclick="exportarExcel(${id})">
+            Descargar respuestas Excel
+        </button>
+
+        <div id="estadisticasRespuestas"></div>
+
+        <div id="listaRespuestas"></div>
+
+        <button class="boton-principal" onclick="volver()">
+            Volver a formularios
+        </button>
+    `;
+
+    await cargarRespuestas(id);
+}
