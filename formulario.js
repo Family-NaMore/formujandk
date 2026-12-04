@@ -165,6 +165,7 @@ if (pregunta.condicion) {
         radio.type = "radio";
         radio.name = "pregunta_" + pregunta.id;
         radio.value = opcion;
+        radio.setAttribute("value", opcion);
         radio.required = obligatoria;
 
         fila.appendChild(radio);
