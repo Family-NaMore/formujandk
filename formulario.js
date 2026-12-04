@@ -26,7 +26,8 @@ async function cargarFormulario() {
         if (error) throw error;
 
         formulario = data;
-    // Aplicar diseño personalizado
+        console.log("PREGUNTAS CARGADAS:", formulario.preguntas);
+        // Aplicar diseño personalizado
 const diseno = formulario.diseno || {};
 // Aplicar transparencia personalizada
 const transparencia = diseno.transparencia ?? 92;
@@ -117,7 +118,8 @@ function mostrarPreguntas() {
 
         const contenedor = document.createElement("div");
         contenedor.style.marginBottom = "22px";
-
+        contenedor.dataset.preguntaId = pregunta.id;
+        
         const etiqueta = document.createElement("label");
         etiqueta.textContent =
             pregunta.titulo + (obligatoria ? " *" : "");
@@ -127,7 +129,11 @@ function mostrarPreguntas() {
         etiqueta.style.marginBottom = "10px";
 
         contenedor.appendChild(etiqueta);
-
+// Ocultar preguntas que tengan una condición
+if (pregunta.condicion) {
+    contenedor.style.display = "none";
+}
+        
         let campo;
 
         if (pregunta.tipo === "textarea") {
@@ -213,11 +219,66 @@ function mostrarPreguntas() {
         contenedor.appendChild(campo);
         preguntas.appendChild(contenedor);
     });
+// Detectar cambios en las respuestas
+formulario.preguntas.forEach(preguntaPadre => {
+    const nombre = "pregunta_" + preguntaPadre.id;
+
+    const campos = formularioHTML.querySelectorAll(
+        `[name="${nombre}"]`
+    );
+
+    campos.forEach(campo => {
+        campo.addEventListener("change", actualizarPreguntasCondicionales);
+    });
+});
+actualizarPreguntasCondicionales();
 }
 
 // ===================================
 // ENVIAR RESPUESTAS A SUPABASE
 // ===================================
+function actualizarPreguntasCondicionales() {
+    (formulario.preguntas || []).forEach(pregunta => {
+        const contenedor = preguntas.querySelector(
+            `[data-pregunta-id="${pregunta.id}"]`
+        );
+
+        if (!contenedor) return;
+
+        if (!pregunta.condicion) {
+            contenedor.style.display = "";
+            return;
+        }
+
+        const preguntaPadre = formulario.preguntas.find(
+            p => String(p.id) === String(pregunta.condicion.preguntaId)
+        );
+
+        if (!preguntaPadre) {
+            contenedor.style.display = "none";
+            return;
+        }
+
+        const nombre = "pregunta_" + preguntaPadre.id;
+        const seleccionados = Array.from(
+            formularioHTML.querySelectorAll(`[name="${nombre}"]:checked`)
+        ).map(campo => campo.value);
+
+        const campoNormal = formularioHTML.elements[nombre];
+
+        const valorActual = seleccionados.length
+            ? seleccionados[0]
+            : campoNormal?.value || "";
+
+        const mostrar = valorActual === pregunta.condicion.valor;
+
+        contenedor.style.display = mostrar ? "" : "none";
+
+        contenedor.querySelectorAll("input, select, textarea").forEach(campo => {
+            campo.disabled = !mostrar;
+        });
+    });
+}
 
 formularioHTML.addEventListener("submit", async function(evento) {
     evento.preventDefault();
@@ -230,6 +291,14 @@ formularioHTML.addEventListener("submit", async function(evento) {
     const respuestas = {};
 
     formulario.preguntas.forEach(pregunta => {
+    const contenedor = preguntas.querySelector(
+        `[data-pregunta-id="${pregunta.id}"]`
+    );
+
+    // No guardar preguntas ocultas
+    if (!contenedor || contenedor.style.display === "none") {
+        return;
+    }
         const nombre = "pregunta_" + pregunta.id;
 
         if (pregunta.tipo === "checkbox") {
