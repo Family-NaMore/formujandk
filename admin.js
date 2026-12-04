@@ -1073,3 +1073,258 @@ async function abrirTodasLasRespuestas() {
 
     await cargarRespuestas();
 }
+
+async function cargarRespuestas(formularioId = null) {
+    try {
+        const usuario = await obtenerUsuario();
+        if (!usuario) return;
+
+        let consulta = supabaseClient
+            .from("respuestas")
+            .select("*")
+            .order("enviado_en", { ascending: false });
+
+        if (formularioId !== null) {
+            consulta = consulta.eq("formulario_id", formularioId);
+        }
+
+        const { data, error } = await consulta;
+
+        if (error) throw error;
+
+        mostrarRespuestas(data || []);
+
+    } catch (error) {
+        console.error(error);
+        alert("Error al cargar respuestas: " + error.message);
+    }
+}
+
+function mostrarRespuestas(respuestas) {
+    const contenedor = document.getElementById("listaRespuestas");
+
+    if (!contenedor) return;
+
+    contenedor.replaceChildren();
+    
+    mostrarEstadisticas(respuestas);
+    const titulo = document.createElement("h2");
+    titulo.textContent = "Respuestas recibidas";
+
+    const cantidad = document.createElement("p");
+    cantidad.textContent = "Total: " + respuestas.length;
+
+    contenedor.appendChild(cantidad);
+
+    respuestas.forEach(respuesta => {
+        const tarjeta = document.createElement("div");
+        tarjeta.className = "tarjeta";
+
+        const fecha = document.createElement("p");
+        fecha.textContent =
+            new Date(respuesta.enviado_en).toLocaleString("es-CO");
+
+        fecha.style.color = "#777";
+        fecha.style.fontSize = "13px";
+
+        tarjeta.appendChild(fecha);
+
+        const datos = respuesta.datos;
+
+        const preguntasOrdenadas = formularios.find(f => f.id === respuesta.formulario_id)?.preguntas || [];
+
+preguntasOrdenadas.forEach(p => {
+    const pregunta = p.titulo;
+    const valor = datos?.[pregunta];
+            const bloque = document.createElement("div");
+            bloque.style.marginBottom = "15px";
+
+           const tituloPregunta = document.createElement("h3");
+tituloPregunta.textContent = pregunta;
+tituloPregunta.style.cssText = `
+    color: #1d4ed8;
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0 0 8px;
+    text-align: left;
+    width: 100%;
+`;
+
+const respuestaTexto = document.createElement("p");
+respuestaTexto.textContent = Array.isArray(valor)
+    ? valor.join(", ")
+    : String(valor ?? "");
+
+respuestaTexto.style.cssText = `
+    background: #f1f5f9;
+    color: #1e293b;
+    padding: 12px 15px;
+    border-radius: 10px;
+    margin: 0;
+    font-size: 15px;
+    text-align: left;
+    width: 100%;
+`;
+
+bloque.append(tituloPregunta, respuestaTexto);
+tarjeta.appendChild(bloque);
+        });
+
+        contenedor.appendChild(tarjeta);
+    });
+}
+
+function mostrarEstadisticas(respuestas) {
+    const contenedor = document.getElementById("estadisticasRespuestas");
+
+    if (!contenedor) return;
+
+    contenedor.replaceChildren();
+
+    const azul = "#2563eb";
+    const colores = ["#2563eb", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899"];
+
+    // Tarjeta de total de respuestas
+    const tarjetaTotal = document.createElement("div");
+    tarjetaTotal.style.cssText = `
+        background: linear-gradient(135deg, #dbeafe, #eff6ff);
+        padding: 22px;
+        border-radius: 16px;
+        margin: 15px 0;
+        border: 1px solid #bfdbfe;
+    `;
+
+    tarjetaTotal.innerHTML = `
+        <div style="color:#1e40af;font-weight:600">
+            TOTAL DE RESPUESTAS
+        </div>
+        <div style="font-size:38px;font-weight:800;color:#1d4ed8">
+            ${respuestas.length}
+        </div>
+    `;
+
+    contenedor.appendChild(tarjetaTotal);
+
+    if (respuestas.length === 0) return;
+
+    // Reunir todas las preguntas
+    const preguntas = [
+        ...new Set(
+            respuestas.flatMap(r => Object.keys(r.datos || {}))
+        )
+    ];
+
+    preguntas.forEach((pregunta, indice) => {
+        const conteo = {};
+
+        respuestas.forEach(r => {
+            const valor = r.datos?.[pregunta];
+
+            if (valor === undefined || valor === null || valor === "") {
+                return;
+            }
+
+            const opciones = Array.isArray(valor) ? valor : [valor];
+
+            opciones.forEach(opcion => {
+                const nombre = String(opcion);
+                conteo[nombre] = (conteo[nombre] || 0) + 1;
+            });
+        });
+
+        const resultados = Object.entries(conteo)
+            .sort((a, b) => b[1] - a[1]);
+
+        const total = resultados.reduce((suma, item) => suma + item[1], 0);
+
+        const tarjeta = document.createElement("div");
+        tarjeta.style.cssText = `
+            background:white;
+            padding:20px;
+            border-radius:16px;
+            margin:15px 0;
+            border:1px solid #dbeafe;
+            box-shadow:0 3px 12px rgba(0,0,0,0.05);
+        `;
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = pregunta;
+        titulo.style.cssText = `
+            color:#172554;
+            font-size:18px;
+            margin:0 0 20px;
+        `;
+
+        tarjeta.appendChild(titulo);
+
+        if (resultados.length === 0) {
+            const vacio = document.createElement("p");
+            vacio.textContent = "Sin respuestas para esta pregunta.";
+            tarjeta.appendChild(vacio);
+        }
+
+        resultados.forEach(([opcion, cantidad], posicion) => {
+            const porcentaje = total
+                ? (cantidad / total * 100).toFixed(1)
+                : 0;
+
+            const bloque = document.createElement("div");
+            bloque.style.marginBottom = "18px";
+
+            const fila = document.createElement("div");
+            fila.style.cssText = `
+                display:flex;
+                justify-content:space-between;
+                gap:10px;
+                margin-bottom:7px;
+                color:#1e293b;
+                font-weight:600;
+            `;
+
+            const nombre = document.createElement("span");
+            nombre.textContent = opcion;
+
+            const valor = document.createElement("span");
+            valor.textContent = `${porcentaje}% (${cantidad})`;
+
+            fila.append(nombre, valor);
+
+            const fondo = document.createElement("div");
+            fondo.style.cssText = `
+                height:13px;
+                background:#e2e8f0;
+                border-radius:20px;
+                overflow:hidden;
+            `;
+
+            const barra = document.createElement("div");
+            barra.style.cssText = `
+                height:100%;
+                width:${porcentaje}%;
+                background:${colores[posicion % colores.length]};
+                border-radius:20px;
+                transition:width .4s;
+            `;
+
+            fondo.appendChild(barra);
+            bloque.append(fila, fondo);
+            tarjeta.appendChild(bloque);
+        });
+
+        if (resultados.length > 0) {
+            const ganador = document.createElement("p");
+            ganador.textContent = "Opción más elegida: " + resultados[0][0];
+            ganador.style.cssText = `
+                background:#dcfce7;
+                color:#166534;
+                padding:12px;
+                border-radius:10px;
+                font-weight:700;
+                margin-top:18px;
+            `;
+            tarjeta.appendChild(ganador);
+        }
+
+        contenedor.appendChild(tarjeta);
+    });
+}
