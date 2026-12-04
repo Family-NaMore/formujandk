@@ -273,12 +273,13 @@ function actualizarPreguntasCondicionales() {
 
         const mostrar = seleccionados.includes(pregunta.condicion.valor) ||
             valorActual === pregunta.condicion.valor;
-    if (!mostrar) {
-       contenedor.querySelectorAll("input, select, textarea").forEach(campo => {
-          campo.value = "";
-          if (campo.type === "checkbox" || campo.type === "radio") {
-              campo.checked = false;
-         }
+if (!mostrar) {
+    contenedor.querySelectorAll("input, select, textarea").forEach(campo => {
+        if (campo.type === "checkbox" || campo.type === "radio") {
+            campo.checked = false;
+        } else {
+            campo.value = "";
+        }
     });
 }
         contenedor.style.display = mostrar ? "" : "none";
