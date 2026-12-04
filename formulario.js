@@ -271,8 +271,15 @@ function actualizarPreguntasCondicionales() {
             : campoNormal?.value || "";
 
         const mostrar = seleccionados.includes(pregunta.condicion.valor) ||
-    valorActual === pregunta.condicion.valor;
-
+            valorActual === pregunta.condicion.valor;
+    if (!mostrar) {
+       contenedor.querySelectorAll("input, select, textarea").forEach(campo => {
+          campo.value = "";
+          if (campo.type === "checkbox" || campo.type === "radio") {
+              campo.checked = false;
+         }
+    });
+}
         contenedor.style.display = mostrar ? "" : "none";
 
         contenedor.querySelectorAll("input, select, textarea").forEach(campo => {
