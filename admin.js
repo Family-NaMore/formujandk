@@ -1064,6 +1064,11 @@ async function abrirTodasLasRespuestas() {
 
         <h2>Respuestas recibidas</h2>
 
+        <button class="boton-principal"
+            onclick="exportarExcel()">
+            Descargar respuestas Excel
+        </button>
+
         <div id="listaRespuestas"></div>
 
         <h2>Estadísticas generales</h2>
@@ -1073,7 +1078,6 @@ async function abrirTodasLasRespuestas() {
 
     await cargarRespuestas();
 }
-
 async function cargarRespuestas(formularioId = null) {
     try {
         const usuario = await obtenerUsuario();
@@ -1350,4 +1354,83 @@ async function abrirRespuestas(id) {
     `;
 
     await cargarRespuestas(id);
+}
+
+async function exportarExcel(formularioId = null) {
+    try {
+        let consulta = supabaseClient
+            .from("respuestas")
+            .select("*")
+            .order("enviado_en", { ascending: false });
+
+        if (formularioId !== null) {
+            consulta = consulta.eq("formulario_id", formularioId);
+        }
+
+        const { data, error } = await consulta;
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+            alert("Todavía no hay respuestas para descargar.");
+            return;
+        }
+
+        const preguntas = [
+            ...new Set(data.flatMap(r => Object.keys(r.datos || {})))
+        ];
+
+        const encabezados = [
+            "Formulario",
+            "Fecha de envío",
+            ...preguntas
+        ];
+
+        const filas = data.map(r => {
+            const formulario = formularios.find(
+                f => f.id === r.formulario_id
+            );
+
+            return [
+                formulario?.nombre || "Formulario",
+                new Date(r.enviado_en).toLocaleString("es-CO"),
+                ...preguntas.map(p => {
+                    const valor = r.datos?.[p];
+                    return Array.isArray(valor)
+                        ? valor.join(", ")
+                        : String(valor ?? "");
+                })
+            ];
+        });
+
+        const escapar = valor =>
+            '"' + String(valor).replace(/"/g, '""') + '"';
+
+        const contenido = [
+            encabezados,
+            ...filas
+        ].map(fila => fila.map(escapar).join(";")).join("\r\n");
+
+        const archivo = new Blob(
+            ["\uFEFF" + contenido],
+            { type: "text/csv;charset=utf-8;" }
+        );
+
+        const enlace = document.createElement("a");
+        const url = URL.createObjectURL(archivo);
+
+        enlace.href = url;
+        enlace.download = formularioId !== null
+            ? "Respuestas_Formulario_" + formularioId + ".csv"
+            : "Todas_las_respuestas.csv";
+
+        enlace.click();
+        URL.revokeObjectURL(url);
+
+        alert("¡Respuestas descargadas correctamente!");
+
+    } catch (error) {
+        console.error(error);
+        alert("Error al exportar: " + error.message);
+    }
 }
