@@ -1,0 +1,216 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invitados | FormuJANDK</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Inter, sans-serif;
+            background: #F8F7FF;
+            color: #1E1B4B;
+        }
+
+        header {
+            background: white;
+            padding: 20px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 15px #0000000a;
+        }
+
+        .logo {
+            font-size: 23px;
+            font-weight: 800;
+            color: #4C1D95;
+        }
+
+        .logo span { color: #7C3AED; }
+
+        .volver {
+            color: #6D28D9;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        main {
+            width: 90%;
+            max-width: 1100px;
+            margin: 40px auto;
+        }
+
+        .encabezado { margin-bottom: 25px; }
+
+        .encabezado h1 {
+            font-size: 29px;
+            margin-bottom: 8px;
+        }
+
+        .encabezado p {
+            color: #77738C;
+        }
+
+        .tarjeta {
+            background: white;
+            padding: 25px;
+            border-radius: 17px;
+            box-shadow: 0 5px 25px #00000008;
+            margin-bottom: 22px;
+        }
+
+        .tarjeta h2 {
+            margin-top: 0;
+            font-size: 19px;
+        }
+
+        .datos-evento {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .dato {
+            background: #F8F7FF;
+            padding: 13px;
+            border-radius: 9px;
+        }
+
+        .dato small {
+            display: block;
+            color: #77738C;
+            margin-bottom: 5px;
+        }
+
+        .dato strong { font-size: 14px; }
+
+        .estado {
+            padding: 14px;
+            border-radius: 10px;
+            background: #F3E8FF;
+            color: #6D28D9;
+            margin-top: 15px;
+        }
+
+        @media(max-width:650px) {
+            .datos-evento { grid-template-columns: 1fr; }
+            .tarjeta { padding: 18px; }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">Formu<span>JANDK</span></div>
+    <a class="volver" href="eventos.html">← Volver a eventos</a>
+</header>
+
+<main>
+    <section class="encabezado">
+        <h1>Administración de invitados</h1>
+        <p>Gestiona las invitaciones y los códigos QR de cada participante.</p>
+    </section>
+
+    <section class="tarjeta">
+        <h2>Información del evento</h2>
+
+        <div class="datos-evento">
+            <div class="dato">
+                <small>Nombre del evento</small>
+                <strong id="nombreEvento">Cargando...</strong>
+            </div>
+
+            <div class="dato">
+                <small>Fecha</small>
+                <strong id="fechaEvento">Cargando...</strong>
+            </div>
+
+            <div class="dato">
+                <small>Hora</small>
+                <strong id="horaEvento">Cargando...</strong>
+            </div>
+
+            <div class="dato">
+                <small>Lugar</small>
+                <strong id="lugarEvento">Cargando...</strong>
+            </div>
+        </div>
+
+        <div class="estado" id="estadoEvento">
+            Cargando información del evento...
+        </div>
+    </section>
+</main>
+
+
+<script>
+async function cargarEvento() {
+    const estado = document.getElementById("estadoEvento");
+
+    try {
+        // Comprobar que el administrador inició sesión
+        const { data: sesionData, error: sesionError } =
+            await supabaseClient.auth.getUser();
+
+        if (sesionError || !sesionData.user) {
+            window.location.href = "login.html";
+            return;
+        }
+
+        // Obtener el ID del evento desde el enlace
+        const parametros = new URLSearchParams(window.location.search);
+        const eventoId = parametros.get("evento");
+
+        if (!eventoId || !/^\d+$/.test(eventoId)) {
+            throw new Error("No se recibió un ID de evento válido.");
+        }
+
+        // Consultar solamente los eventos del administrador
+        const { data: evento, error } = await supabaseClient
+            .from("eventos")
+            .select("id,nombre,fecha,hora,lugar")
+            .eq("id", eventoId)
+            .eq("propietario", sesionData.user.id)
+            .single();
+
+        if (error) throw error;
+
+        document.getElementById("nombreEvento").textContent =
+            evento.nombre;
+
+        document.getElementById("fechaEvento").textContent =
+            evento.fecha;
+
+        document.getElementById("horaEvento").textContent =
+            evento.hora || "No especificada";
+
+        document.getElementById("lugarEvento").textContent =
+            evento.lugar || "No especificado";
+
+        estado.textContent = "Evento cargado correctamente.";
+
+    } catch (error) {
+        console.error(error);
+        estado.textContent = error.message;
+        estado.style.background = "#FEE2E2";
+        estado.style.color = "#B91C1C";
+    }
+}
+
+cargarEvento();
+</script>
+
+</body>
+</html>
