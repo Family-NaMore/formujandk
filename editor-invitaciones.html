@@ -84,6 +84,30 @@ button{
     placeholder="Escribe las instrucciones para tus invitados"></textarea>
 </section>
 
+
+<section class="tarjeta">
+    <h2>Datos personales del invitado</h2>
+    <p class="nota">Elige qué información deseas solicitar en cada evento.</p>
+
+    <label>
+        <input type="checkbox" id="campoNombre" checked disabled
+        style="width:auto">
+        Nombre completo (obligatorio)
+    </label>
+
+    <label>
+        <input type="checkbox" id="campoTelefono" checked
+        style="width:auto">
+        Solicitar teléfono
+    </label>
+
+    <label>
+        <input type="checkbox" id="campoCorreo" checked
+        style="width:auto">
+        Solicitar correo electrónico
+    </label>
+</section>
+
 <section class="tarjeta">
     <h2>Preguntas personalizadas</h2>
     <p class="nota">
@@ -152,7 +176,16 @@ async function iniciarEditor(){
         document.getElementById("descripcionFormulario").value =
             configuracion.descripcion || "";
 
-        preguntas = Array.isArray(configuracion.preguntas)
+        const campos = configuracion.campos_personales || {
+    nombre: true,
+    telefono: true,
+    correo: true
+};
+
+document.getElementById("campoNombre").checked = true;
+document.getElementById("campoTelefono").checked = campos.telefono;
+document.getElementById("campoCorreo").checked = campos.correo;
+            preguntas = Array.isArray(configuracion.preguntas)
             ? configuracion.preguntas
             : [];
 
@@ -308,10 +341,17 @@ async function guardarFormulario(){
         }
 
         const configuracion = {
-            titulo: document.getElementById("tituloFormulario").value.trim(),
-            descripcion: document.getElementById("descripcionFormulario").value.trim(),
-            preguntas: preguntas
-        };
+    titulo: document.getElementById("tituloFormulario").value.trim(),
+    descripcion: document.getElementById("descripcionFormulario").value.trim(),
+
+    campos_personales: {
+        nombre: true,
+        telefono: document.getElementById("campoTelefono").checked,
+        correo: document.getElementById("campoCorreo").checked
+    },
+
+    preguntas: preguntas
+};
 
         const {data:sesionData,error:sesionError} =
             await supabaseClient.auth.getUser();
