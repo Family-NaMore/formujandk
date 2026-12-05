@@ -219,6 +219,16 @@
         </form>
     </section>
 
+    
+<section class="tarjeta" id="seccionMisEventos">
+    <h2>Mis eventos</h2>
+    <p class="nota">Consulta y administra los eventos que has creado.</p>
+
+    <div id="listaEventos">
+        <p>Cargando tus eventos...</p>
+    </div>
+</section>
+
     <p class="nota">
         Los eventos se guardarán en Supabase. La sincronización con Google Sheets
         se realizará mediante la conexión segura que acabamos de configurar.
@@ -272,6 +282,63 @@ document.getElementById("formularioEvento").addEventListener("submit", async fun
         boton.disabled = false;
     }
 });
+
+async function cargarMisEventos() {
+    const contenedor = document.getElementById("listaEventos");
+
+    try {
+        const { data: sesionData, error: sesionError } =
+            await supabaseClient.auth.getUser();
+
+        if (sesionError || !sesionData.user) {
+            window.location.href = "login.html";
+            return;
+        }
+
+        const { data: eventos, error } = await supabaseClient
+            .from("eventos")
+            .select("*")
+            .eq("propietario", sesionData.user.id)
+            .order("id", { ascending: false });
+
+        if (error) throw error;
+
+        contenedor.innerHTML = "";
+
+        if (!eventos || eventos.length === 0) {
+            contenedor.innerHTML = "<p>Aún no tienes eventos creados.</p>";
+            return;
+        }
+
+        eventos.forEach(evento => {
+            const tarjeta = document.createElement("div");
+            tarjeta.style.cssText =
+                "padding:18px;border:1px solid #E4E0EF;border-radius:12px;margin-top:15px;";
+
+            const titulo = document.createElement("h3");
+            titulo.textContent = evento.nombre;
+
+            const tipo = document.createElement("p");
+            tipo.textContent = "Tipo: " + (evento.tipo || "No especificado");
+
+            const fecha = document.createElement("p");
+            fecha.textContent = "Fecha: " + evento.fecha;
+
+            const lugar = document.createElement("p");
+            lugar.textContent = "Lugar: " + (evento.lugar || "No especificado");
+
+            tarjeta.append(titulo, tipo, fecha, lugar);
+            contenedor.appendChild(tarjeta);
+        });
+
+    } catch (error) {
+        console.error(error);
+        contenedor.textContent = "No se pudieron cargar los eventos: " + error.message;
+    }
+}
+
+cargarMisEventos();
+
 </script>
 
 </body>
