@@ -1,0 +1,278 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eventos | FormuJANDK</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+    
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: #F8F7FF;
+            color: #1E1B4B;
+        }
+
+        header {
+            background: white;
+            padding: 20px 6%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 15px #0000000a;
+        }
+
+        .logo {
+            font-size: 23px;
+            font-weight: 800;
+            color: #4C1D95;
+        }
+
+        .logo span { color: #7C3AED; }
+
+        .volver {
+            color: #6D28D9;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        main {
+            width: 90%;
+            max-width: 1100px;
+            margin: 40px auto;
+        }
+
+        .encabezado {
+            margin-bottom: 28px;
+        }
+
+        .encabezado h1 {
+            font-size: 30px;
+            margin-bottom: 8px;
+        }
+
+        .encabezado p {
+            color: #77738C;
+            margin: 0;
+        }
+
+        .tarjeta {
+            background: white;
+            padding: 28px;
+            border-radius: 18px;
+            box-shadow: 0 5px 25px #00000008;
+            margin-bottom: 25px;
+        }
+
+        .tarjeta h2 {
+            margin-top: 0;
+            font-size: 20px;
+        }
+
+        .formulario {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+        }
+
+        .campo {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .campo.completo {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #E4E0EF;
+            border-radius: 9px;
+            font: inherit;
+            outline: none;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            border-color: #7C3AED;
+        }
+
+        textarea {
+            min-height: 90px;
+            resize: vertical;
+        }
+
+        button {
+            border: none;
+            border-radius: 10px;
+            padding: 13px 20px;
+            background: linear-gradient(135deg, #7C3AED, #4C1D95);
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .acciones {
+            margin-top: 20px;
+        }
+
+        #mensaje {
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .nota {
+            color: #77738C;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 650px) {
+            .formulario { grid-template-columns: 1fr; }
+            .campo.completo { grid-column: auto; }
+            .tarjeta { padding: 20px; }
+            .encabezado h1 { font-size: 25px; }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">Formu<span>JANDK</span></div>
+    <a class="volver" href="admin.html">← Volver al panel</a>
+</header>
+
+<main>
+    <section class="encabezado">
+        <h1>Gestión de eventos</h1>
+        <p>Crea y administra invitaciones para tus eventos sociales y empresariales.</p>
+    </section>
+
+    <section class="tarjeta">
+        <h2>Crear nuevo evento</h2>
+
+        <form id="formularioEvento">
+            <div class="formulario">
+
+                <div class="campo">
+                    <label for="nombre">Nombre del evento *</label>
+                    <input id="nombre" type="text" required placeholder="Ej. Boda Jhon y Kateryn">
+                </div>
+
+                <div class="campo">
+                    <label for="tipo">Tipo de evento *</label>
+                    <select id="tipo" required>
+                        <option value="">Seleccionar</option>
+                        <option value="Social">Social</option>
+                        <option value="Empresarial">Empresarial</option>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label for="fecha">Fecha *</label>
+                    <input id="fecha" type="date" required>
+                </div>
+
+                <div class="campo">
+                    <label for="hora">Hora</label>
+                    <input id="hora" type="time">
+                </div>
+
+                <div class="campo completo">
+                    <label for="lugar">Lugar</label>
+                    <input id="lugar" type="text" placeholder="Dirección o nombre del lugar">
+                </div>
+
+                <div class="campo completo">
+                    <label for="descripcion">Descripción</label>
+                    <textarea id="descripcion" placeholder="Información sobre el evento"></textarea>
+                </div>
+
+            </div>
+
+            <div class="acciones">
+                <button id="btnCrear" type="submit">Crear evento</button>
+            </div>
+
+            <div id="mensaje" role="status"></div>
+        </form>
+    </section>
+
+    <p class="nota">
+        Los eventos se guardarán en Supabase. La sincronización con Google Sheets
+        se realizará mediante la conexión segura que acabamos de configurar.
+    </p>
+</main>
+
+
+<script>
+document.getElementById("formularioEvento").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const boton = document.getElementById("btnCrear");
+    const mensaje = document.getElementById("mensaje");
+
+    boton.disabled = true;
+    mensaje.textContent = "Guardando evento...";
+
+    try {
+        const { data: sesionData, error: sesionError } =
+            await supabaseClient.auth.getUser();
+
+        if (sesionError || !sesionData.user) {
+            window.location.href = "login.html";
+            return;
+        }
+
+        const { error } = await supabaseClient
+            .from("eventos")
+            .insert({
+                nombre: document.getElementById("nombre").value.trim(),
+                tipo: document.getElementById("tipo").value,
+                descripcion: document.getElementById("descripcion").value.trim(),
+                fecha: document.getElementById("fecha").value,
+                hora: document.getElementById("hora").value || null,
+                lugar: document.getElementById("lugar").value.trim(),
+                propietario: sesionData.user.id
+            });
+
+        if (error) throw error;
+
+        mensaje.textContent = "¡Evento creado correctamente!";
+        mensaje.style.color = "#059669";
+
+        document.getElementById("formularioEvento").reset();
+
+    } catch (error) {
+        console.error(error);
+        mensaje.textContent = "No se pudo crear el evento: " + error.message;
+        mensaje.style.color = "#DC2626";
+    } finally {
+        boton.disabled = false;
+    }
+});
+</script>
+
+</body>
+</html>
