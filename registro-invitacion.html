@@ -1,0 +1,317 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Confirmación de invitación | FormuJANDK</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="supabase.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+    margin:0;
+    font-family:Arial,sans-serif;
+    background:#F8F7FF;
+    color:#1E1B4B;
+}
+header{
+    background:linear-gradient(120deg,#4C1D95,#7C3AED);
+    color:white;
+    padding:35px 20px;
+    text-align:center;
+}
+main{max-width:650px;margin:30px auto;padding:0 16px}
+.tarjeta{
+    background:white;
+    padding:25px;
+    border-radius:16px;
+    box-shadow:0 3px 18px #0000000d;
+}
+h1,h2{margin-top:0}
+label{display:block;font-weight:600;margin-top:18px}
+input,select,textarea{
+    width:100%;
+    padding:13px;
+    border:1px solid #D8D2E8;
+    border-radius:9px;
+    margin-top:7px;
+    font-size:15px;
+}
+button{
+    width:100%;
+    padding:15px;
+    margin-top:24px;
+    background:#7C3AED;
+    color:white;
+    border:0;
+    border-radius:10px;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+}
+button:disabled{opacity:.6}
+.nota{color:#6B6580;font-size:14px;line-height:1.5}
+#mensaje{margin-top:18px;font-weight:600}
+#resultado{
+    display:none;
+    text-align:center;
+    margin-top:25px;
+}
+#codigoQR{
+    display:flex;
+    justify-content:center;
+    margin:20px auto;
+}
+#codigoQR img{max-width:220px}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1 id="tituloEvento">Tu invitación</h1>
+    <p>Confirma tu asistencia</p>
+</header>
+
+<main>
+<section class="tarjeta" id="formularioTarjeta">
+    <h2 id="tituloFormulario">Registro de invitados</h2>
+    <p class="nota" id="descripcionFormulario"></p>
+
+    <form id="formularioRegistro">
+
+        <div id="camposPersonales"></div>
+        <div id="preguntasPersonalizadas"></div>
+
+        <button type="submit" id="btnRegistrar">
+            Confirmar asistencia
+        </button>
+
+    </form>
+
+    <div id="mensaje"></div>
+</section>
+
+<section class="tarjeta" id="resultado">
+    <h2>¡Registro exitoso!</h2>
+    <p>Tu invitación ha sido registrada. Este es tu código QR personal.</p>
+    <div id="codigoQR"></div>
+    <p class="nota">Presenta este código al ingresar al evento.</p>
+    <button onclick="descargarQR()">Descargar mi QR</button>
+</section>
+</main>
+
+<script>
+let eventoId = null;
+let configuracion = {};
+let codigoGenerado = null;
+
+function crearCampo(contenedor, id, texto, tipo, obligatorio){
+    const etiqueta = document.createElement("label");
+    etiqueta.textContent = texto;
+
+    const campo = document.createElement("input");
+    campo.id = id;
+    campo.type = tipo;
+    campo.required = !!obligatorio;
+
+    etiqueta.appendChild(campo);
+    contenedor.appendChild(etiqueta);
+}
+
+
+async function cargarFormulario(){
+    const mensaje = document.getElementById("mensaje");
+
+    try{
+        const parametros = new URLSearchParams(window.location.search);
+        eventoId = parametros.get("evento");
+
+        if(!eventoId || !/^\d+$/.test(eventoId)){
+            throw new Error("El enlace de invitación no es válido.");
+        }
+
+        const {data, error} = await supabaseClient.functions.invoke(
+            "registrar-invitacion",
+            {
+                body: {
+                    accion: "obtener_formulario",
+                    evento_id: Number(eventoId)
+                }
+            }
+        );
+
+        if(error) throw error;
+        if(!data || !data.correcto){
+            throw new Error(data?.error || "No se pudo cargar el evento.");
+        }
+
+        const evento = data.evento;
+        configuracion = data.configuracion || {};
+
+        document.getElementById("tituloEvento").textContent = evento.nombre;
+
+        document.getElementById("tituloFormulario").textContent =
+            configuracion.titulo || "Registro de invitados";
+
+        document.getElementById("descripcionFormulario").textContent =
+            configuracion.descripcion || "";
+
+        const personales = configuracion.campos_personales || {
+            nombre:true,
+            telefono:true,
+            correo:true
+        };
+
+        const contenedor = document.getElementById("camposPersonales");
+        contenedor.innerHTML = "";
+
+        crearCampo(contenedor,"nombre","Nombre completo","text",true);
+
+        if(personales.telefono){
+            crearCampo(contenedor,"telefono","Teléfono","tel",false);
+        }
+
+        if(personales.correo){
+            crearCampo(contenedor,"correo","Correo electrónico","email",false);
+        }
+
+        mostrarPreguntas();
+
+    }catch(error){
+        console.error(error);
+        mensaje.textContent = error.message || "No se pudo cargar el formulario.";
+        mensaje.style.color = "#B91C1C";
+        document.getElementById("btnRegistrar").disabled = true;
+    }
+}
+
+
+function mostrarPreguntas(){
+    const contenedor = document.getElementById("preguntasPersonalizadas");
+    contenedor.replaceChildren();
+
+    (configuracion.preguntas || []).forEach((pregunta,indice)=>{
+        const etiqueta = document.createElement("label");
+        etiqueta.textContent = pregunta.texto;
+
+        let campo;
+
+        if(["seleccion","opcion"].includes(pregunta.tipo)){
+            campo = document.createElement("select");
+
+            const inicial = document.createElement("option");
+            inicial.value = "";
+            inicial.textContent = "Selecciona una opción";
+            campo.appendChild(inicial);
+
+            (pregunta.opciones || []).forEach(valor=>{
+                const opcion = document.createElement("option");
+                opcion.value = valor;
+                opcion.textContent = valor;
+                campo.appendChild(opcion);
+            });
+
+        }else if(pregunta.tipo === "parrafo"){
+            campo = document.createElement("textarea");
+            campo.rows = 4;
+
+        }else{
+            campo = document.createElement("input");
+            campo.type = {
+                email:"email",
+                telefono:"tel",
+                fecha:"date"
+            }[pregunta.tipo] || "text";
+        }
+
+        campo.id = "pregunta_" + indice;
+        campo.required = !!pregunta.obligatoria;
+
+        etiqueta.appendChild(campo);
+        contenedor.appendChild(etiqueta);
+    });
+}
+
+
+document.getElementById("formularioRegistro")
+.addEventListener("submit", async function(e){
+    e.preventDefault();
+
+    const boton = document.getElementById("btnRegistrar");
+    const mensaje = document.getElementById("mensaje");
+
+    try{
+        boton.disabled = true;
+        mensaje.textContent = "Registrando tu invitación...";
+
+        const respuestas = (configuracion.preguntas || []).map((pregunta, indice)=>({
+            preguntaId: pregunta.id,
+            pregunta: pregunta.texto,
+            valor: document.getElementById("pregunta_" + indice)?.value || ""
+        }));
+
+        const registro = {
+            accion: "registrar",
+            evento_id: Number(eventoId),
+            nombre: document.getElementById("nombre").value.trim(),
+            telefono: document.getElementById("telefono")?.value.trim() || "",
+            correo: document.getElementById("correo")?.value.trim() || "",
+            respuestas_personalizadas: respuestas
+        };
+
+        const {data, error} = await supabaseClient.functions.invoke(
+            "registrar-invitacion",
+            {body: registro}
+        );
+
+        if(error) throw error;
+
+        if(!data || !data.correcto || !data.codigo_qr){
+            throw new Error(data?.error || "No se pudo generar el código QR.");
+        }
+
+        codigoGenerado = data.codigo_qr;
+
+        document.getElementById("codigoQR").replaceChildren();
+
+        new QRCode(document.getElementById("codigoQR"), {
+            text: codigoGenerado,
+            width: 220,
+            height: 220
+        });
+
+        document.getElementById("formularioTarjeta").style.display = "none";
+        document.getElementById("resultado").style.display = "block";
+
+    }catch(error){
+        console.error(error);
+        mensaje.textContent = error.message || "No se pudo completar el registro. Intenta nuevamente.";
+        mensaje.style.color = "#B91C1C";
+        boton.disabled = false;
+    }
+});
+
+function descargarQR(){
+    const imagen = document.querySelector("#codigoQR img");
+
+    if(!imagen){
+        alert("El código QR todavía no está listo.");
+        return;
+    }
+
+    const enlace = document.createElement("a");
+    enlace.href = imagen.src;
+    enlace.download = "Mi-invitacion-FormuJANDK.png";
+    enlace.click();
+}
+
+cargarFormulario();
+</script>
+
+</body>
+</html>
