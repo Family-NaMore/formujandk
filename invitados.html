@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
     <script src="supabase.js"></script>
 
     <style>
@@ -152,10 +153,58 @@
             Cargando información del evento...
         </div>
     </section>
+    <section class="tarjeta">
+        <h2>Control de acceso QR</h2>
+        <p>Escanea el código QR de cada invitado para registrar automáticamente su entrada y salida.</p>
+
+        <div id="lectorQR" style="
+            width: 100%;
+            max-width: 450px;
+            margin: 20px auto;
+        "></div>
+
+        <div id="resultadoEscaner" class="estado">
+            El lector está listo para iniciar.
+        </div>
+
+        <button id="btnIniciar" onclick="iniciarEscaner()" style="
+            background: #7C3AED;
+            color: white;
+            border: none;
+            padding: 13px 22px;
+            border-radius: 9px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 15px;
+        ">
+            Iniciar lector QR
+        </button>
+
+        <button id="btnDetener" onclick="detenerEscaner()" style="
+            background: #EDE9FE;
+            color: #5B21B6;
+            border: none;
+            padding: 13px 22px;
+            border-radius: 9px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 15px;
+            display: none;
+        ">
+            Detener lector
+        </button>
+    </section>
+
 </main>
 
 
 <script>
+
+let lectorQR = null;
+let eventoActualId = null;
+let procesandoQR = false;
+let ultimoQR = "";
+let ultimoTiempoQR = 0;
 async function cargarEvento() {
     const estado = document.getElementById("estadoEvento");
 
@@ -186,7 +235,9 @@ async function cargarEvento() {
             .single();
 
         if (error) throw error;
-
+        
+        eventoActualId = evento.id;
+        
         document.getElementById("nombreEvento").textContent =
             evento.nombre;
 
@@ -206,6 +257,154 @@ async function cargarEvento() {
         estado.textContent = error.message;
         estado.style.background = "#FEE2E2";
         estado.style.color = "#B91C1C";
+    }
+}
+
+async function iniciarEscaner() {
+    const resultado = document.getElementById("resultadoEscaner");
+
+    try {
+        if (!eventoActualId) {
+            throw new Error("Primero debes cargar un evento.");
+        }
+
+        if (lectorQR) return;
+
+        lectorQR = new Html5Qrcode("lectorQR");
+
+        await lectorQR.start(
+            { facingMode: "environment" },
+            {
+                fps: 10,
+                qrbox: { width: 250, height: 250 }
+            },
+            (codigo) => {
+                procesarCodigoQR(codigo);
+            },
+            () => {}
+        );
+
+        document.getElementById("btnIniciar").style.display = "none";
+        document.getElementById("btnDetener").style.display = "inline-block";
+
+        resultado.textContent = "Cámara activa. Escanea un código QR.";
+
+    } catch (error) {
+        console.error(error);
+        lectorQR = null;
+        resultado.textContent = "No se pudo iniciar la cámara: " + error.message;
+    }
+}
+
+async function detenerEscaner() {
+    if (lectorQR) {
+        await lectorQR.stop();
+        await lectorQR.clear();
+        lectorQR = null;
+    }
+
+    document.getElementById("btnIniciar").style.display = "inline-block";
+    document.getElementById("btnDetener").style.display = "none";
+    document.getElementById("resultadoEscaner").textContent =
+        "Lector detenido.";
+}
+
+async function procesarCodigoQR(codigo) {
+    const resultado = document.getElementById("resultadoEscaner");
+
+    if (procesandoQR) return;
+
+    // Evitar procesar repetidamente el mismo QR
+    if (
+        codigo === ultimoQR &&
+        Date.now() - ultimoTiempoQR < 3000
+    ) {
+        return;
+    }
+
+    procesandoQR = true;
+    ultimoQR = codigo;
+    ultimoTiempoQR = Date.now();
+
+    try {
+        // Validar que el QR tenga formato UUID
+        const uuidValido =
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+        if (!uuidValido.test(codigo.trim())) {
+            throw new Error("Este código QR no pertenece a una invitación válida.");
+        }
+
+        // Buscar al invitado dentro del evento actual
+        const { data: invitado, error } = await supabaseClient
+            .from("invitados_evento")
+            .select("id,nombre,hora_ingreso,hora_salida,asistio")
+            .eq("codigo_qr", codigo.trim())
+            .eq("evento_id", eventoActualId)
+            .maybeSingle();
+
+        if (error) throw error;
+
+        if (!invitado) {
+            throw new Error("Este QR no pertenece a un invitado de este evento.");
+        }
+
+        // Primera lectura: registrar ENTRADA
+        if (!invitado.hora_ingreso) {
+            const { error: errorEntrada } = await supabaseClient
+                .from("invitados_evento")
+                .update({
+                    hora_ingreso: new Date().toISOString(),
+                    asistio: true
+                })
+                .eq("id", invitado.id);
+
+            if (errorEntrada) throw errorEntrada;
+
+            resultado.textContent =
+                "✅ ENTRADA REGISTRADA — " + invitado.nombre;
+
+            resultado.style.background = "#DCFCE7";
+            resultado.style.color = "#166534";
+
+        // Segunda lectura: registrar SALIDA
+        } else if (!invitado.hora_salida) {
+            const { error: errorSalida } = await supabaseClient
+                .from("invitados_evento")
+                .update({
+                    hora_salida: new Date().toISOString()
+                })
+                .eq("id", invitado.id);
+
+            if (errorSalida) throw errorSalida;
+
+            resultado.textContent =
+                "↗ SALIDA REGISTRADA — " + invitado.nombre;
+
+            resultado.style.background = "#DBEAFE";
+            resultado.style.color = "#1E40AF";
+
+        // Tercera lectura: boleto ya utilizado
+        } else {
+            resultado.textContent =
+                "⚠ BOLETO YA UTILIZADO — " + invitado.nombre;
+
+            resultado.style.background = "#FEE2E2";
+            resultado.style.color = "#B91C1C";
+        }
+
+    } catch (error) {
+        console.error(error);
+
+        resultado.textContent = "❌ " + error.message;
+        resultado.style.background = "#FEE2E2";
+        resultado.style.color = "#B91C1C";
+
+    } finally {
+        // Dar tiempo para retirar el QR antes de volver a leerlo
+        setTimeout(() => {
+            procesandoQR = false;
+        }, 3000);
     }
 }
 
