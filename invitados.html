@@ -154,6 +154,40 @@
         </div>
     </section>
     <section class="tarjeta">
+        
+<div class="tarjeta" id="panelAsistencia">
+    <h2>Panel de asistencia</h2>
+    <p>Resumen de asistencia del evento en tiempo real.</p>
+
+    <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; margin-top:20px;">
+
+        <div class="dato">
+            <strong>Total invitados</strong>
+            <h2 id="totalInvitados">0</h2>
+        </div>
+
+        <div class="dato">
+            <strong>Han ingresado</strong>
+            <h2 id="totalIngresos">0</h2>
+        </div>
+
+        <div class="dato">
+            <strong>Han salido</strong>
+            <h2 id="totalSalidas">0</h2>
+        </div>
+
+        <div class="dato">
+            <strong>Siguen dentro</strong>
+            <h2 id="totalDentro">0</h2>
+        </div>
+
+    </div>
+
+    <p id="actualizacionAsistencia" style="font-size:12px; color:#64748b; margin-top:12px;">
+        Esperando datos...
+    </p>
+</div>
+
         <h2>Control de acceso QR</h2>
         <p>Escanea el código QR de cada invitado para registrar automáticamente su entrada y salida.</p>
 
@@ -262,6 +296,46 @@ function cambiarModo(modo) {
     }
 }
 
+
+async function cargarPanelAsistencia() {
+    const actualizacion = document.getElementById("actualizacionAsistencia");
+
+    try {
+        const { data, error } = await supabaseClient
+            .from("invitados_evento")
+            .select("hora_ingreso, hora_salida")
+            .eq("evento_id", eventoActualId);
+
+        if (error) throw error;
+
+        const total = data.length;
+
+        const ingresados = data.filter(
+            invitado => invitado.hora_ingreso !== null
+        ).length;
+
+        const salidos = data.filter(
+            invitado => invitado.hora_salida !== null
+        ).length;
+
+        const dentro = data.filter(
+            invitado => invitado.hora_ingreso !== null &&
+                        invitado.hora_salida === null
+        ).length;
+
+        document.getElementById("totalInvitados").textContent = total;
+        document.getElementById("totalIngresos").textContent = ingresados;
+        document.getElementById("totalSalidas").textContent = salidos;
+        document.getElementById("totalDentro").textContent = dentro;
+
+        actualizacion.textContent = "Datos actualizados correctamente.";
+
+    } catch (error) {
+        console.error("Error cargando asistencia:", error);
+        actualizacion.textContent = "No se pudo cargar la asistencia.";
+    }
+}
+
 async function cargarEvento() {
     const estado = document.getElementById("estadoEvento");
 
@@ -294,6 +368,8 @@ async function cargarEvento() {
         if (error) throw error;
         
         eventoActualId = evento.id;
+        
+        await cargarPanelAsistencia();
         
         document.getElementById("nombreEvento").textContent =
             evento.nombre;
@@ -421,6 +497,8 @@ async function procesarCodigoQR(codigo) {
 
                 if (errorEntrada) throw errorEntrada;
 
+                await cargarPanelAsistencia();
+                
                 vibrar("entrada");
 
                 resultado.textContent =
@@ -460,6 +538,8 @@ async function procesarCodigoQR(codigo) {
 
                 if (errorSalida) throw errorSalida;
 
+                await cargarPanelAsistencia();
+                
                 vibrar("salida");
 
                 resultado.textContent =
