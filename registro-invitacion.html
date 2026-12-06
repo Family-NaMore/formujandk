@@ -67,7 +67,150 @@ button:disabled{opacity:.6}
     margin:20px auto;
 }
 #codigoQR img{max-width:220px}
+
+/* DISEÑO DEL BOLETO VIP */
+#boletoVIP {
+    max-width: 420px;
+    margin: 25px auto;
+    overflow: visible;
+    position: relative;
+    border: 2px solid #C5A059;
+    border-radius: 18px;
+    background: #111111;
+    color: #F5E6B8;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+#boletoVIP::before,
+#boletoVIP::after {
+    content: "";
+    position: absolute;
+    top: 145px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #F8F7FF;
+    z-index: 5;
+}
+
+#boletoVIP::before {
+    left: -14px;
+}
+
+#boletoVIP::after {
+    right: -14px;
+}
+
+#boletoVIP .boleto-encabezado {
+    padding: 25px 15px;
+    background:
+        radial-gradient(ellipse at top, rgba(197,160,89,0.22), transparent 70%),
+        linear-gradient(135deg, #080808, #292015, #080808);
+    border-bottom: 2px dashed #C5A059;
+}
+
+#boletoVIP .boleto-estrellas {
+    color: #D6B45D;
+    letter-spacing: 7px;
+    font-size: 19px;
+}
+
+#boletoVIP .boleto-encabezado h2 {
+    margin: 12px 0 4px;
+    color: #E5C778;
+    font-size: 36px;
+    letter-spacing: 4px;
+}
+
+#boletoVIP .boleto-encabezado p {
+    margin: 5px 0;
+    color: #FFFFFF;
+    letter-spacing: 5px;
+    font-weight: bold;
+}
+
+#boletoVIP #ticketFolio {
+    margin-top: 14px;
+    padding: 7px 14px;
+    display: inline-block;
+    border: 1px solid #C5A059;
+    border-radius: 20px;
+    color: #E5C778;
+    font-size: 12px;
+    letter-spacing: 2px;
+    font-weight: bold;
+    background: rgba(197,160,89,0.10);
+}
+
+#boletoVIP .boleto-contenido {
+    padding: 22px 18px;
+}
+
+#boletoVIP .boleto-contenido {
+    border-top: 2px dashed #C5A059;
+}
+
+#boletoVIP .boleto-etiqueta,
+#boletoVIP .boleto-invitado p {
+    color: #C5A059;
+    font-size: 12px;
+    letter-spacing: 3px;
+    font-weight: bold;
+}
+
+#boletoVIP #ticketEvento {
+    color: #F5E6B8;
+    font-size: 23px;
+    margin: 8px 0 20px;
+}
+
+#boletoVIP .boleto-datos {
+    padding: 12px;
+    border-top: 1px solid #80652F;
+    border-bottom: 1px solid #80652F;
+    text-align: left;
+    color: #FFFFFF;
+    font-size: 14px;
+}
+
+#boletoVIP .boleto-invitado {
+    margin: 22px 0;
+}
+
+#boletoVIP #ticketInvitado {
+    color: #E5C778;
+    font-size: 23px;
+    overflow-wrap: anywhere;
+}
+
+#boletoVIP #codigoQR {
+    display: flex;
+    justify-content: center;
+    padding: 15px;
+    margin: 15px auto;
+    width: fit-content;
+    background: white;
+    border-radius: 10px;
+}
+
+#boletoVIP .boleto-pie {
+    color: #C5A059;
+    font-size: 10px;
+    letter-spacing: 2px;
+    margin-top: 18px;
+}
+
+#boletoVIP #ticketOrganizador,
+#boletoVIP #ticketContacto {
+    color: #D5D5D5;
+    font-size: 12px;
+    margin: 5px;
+}
+
 </style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
 </head>
 
 <body>
@@ -96,17 +239,53 @@ button:disabled{opacity:.6}
     <div id="mensaje"></div>
 </section>
 
+
 <section class="tarjeta" id="resultado">
-    <h2>¡Registro exitoso!</h2>
-    <p>Tu invitación ha sido registrada. Este es tu código QR personal.</p>
-    <div id="codigoQR"></div>
-    <p class="nota">Presenta este código al ingresar al evento.</p>
+    <h2>¡Tu invitación VIP está lista!</h2>
+    <p>Presenta esta entrada digital al ingresar al evento.</p>
+
+    <div id="boletoVIP">
+        <div class="boleto-encabezado">
+            <div class="boleto-estrellas">★ ★ ★ ★ ★</div>
+            <h2 id="ticketCategoria">VIP PASS</h2>
+            <p id="ticketNivel">FULL ACCESS</p>
+            <p id="ticketFolio">BOLETO N.º FJ-000000</p>
+        </div>
+
+        <div class="boleto-contenido">
+            <p class="boleto-etiqueta">EVENTO</p>
+            <h3 id="ticketEvento"></h3>
+
+            <div class="boleto-datos">
+                <p><strong>FECHA:</strong> <span id="ticketFecha"></span></p>
+                <p><strong>LUGAR:</strong> <span id="ticketLugar"></span></p>
+            </div>
+
+            <div class="boleto-invitado">
+                <p>INVITADO</p>
+                <h2 id="ticketInvitado"></h2>
+            </div>
+
+            <div id="codigoQR"></div>
+
+            <p class="boleto-pie">
+                 VÁLIDO PARA UNA PERSONA
+                <br>
+                ENTRADA PERSONAL E INTRANSFERIBLE
+            </p>
+            <p id="ticketOrganizador"></p>
+            <p id="ticketContacto"></p>
+        </div>
+    </div>
+
     <button onclick="descargarQR()">Descargar mi QR</button>
 </section>
+
 </main>
 
 <script>
 let eventoId = null;
+let eventoActual = null;
 let configuracion = {};
 let codigoGenerado = null;
 
@@ -150,10 +329,10 @@ async function cargarFormulario(){
             throw new Error(data?.error || "No se pudo cargar el evento.");
         }
 
-        const evento = data.evento;
+        eventoActual = data.evento;
         configuracion = data.configuracion || {};
 
-        document.getElementById("tituloEvento").textContent = evento.nombre;
+        document.getElementById("tituloEvento").textContent = eventoActual.nombre;
 
         document.getElementById("tituloFormulario").textContent =
             configuracion.titulo || "Registro de invitados";
@@ -276,6 +455,10 @@ document.getElementById("formularioRegistro")
         }
 
         codigoGenerado = data.codigo_qr;
+        document.getElementById("ticketFolio").textContent =
+           "BOLETO N.º " + (data.folio || "");
+        const nombreInvitado = registro.nombre;
+        window.nombreInvitado = nombreInvitado;
 
         document.getElementById("codigoQR").replaceChildren();
 
@@ -284,6 +467,39 @@ document.getElementById("formularioRegistro")
             width: 220,
             height: 220
         });
+        
+        // Personalizar el boleto VIP
+        const boleto = configuracion.boleto || {};
+
+        document.getElementById("ticketCategoria").textContent =
+            boleto.categoria || "VIP PASS";
+
+        document.getElementById("ticketNivel").textContent =
+            boleto.nivel || "FULL ACCESS";
+
+        document.getElementById("ticketEvento").textContent =
+            eventoActual.nombre || "";
+
+        document.getElementById("ticketFecha").textContent =
+            eventoActual.fecha || "";
+
+        document.getElementById("ticketLugar").textContent =
+            eventoActual.lugar || "Por confirmar";
+
+        document.getElementById("ticketInvitado").textContent =
+        nombreInvitado;
+
+        document.getElementById("ticketOrganizador").textContent =
+            boleto.organizador
+                ? "Organiza: " + boleto.organizador
+                : "";
+
+        const contacto = [
+        ].filter(Boolean).join(" · ");
+
+        document.getElementById("ticketContacto").textContent =
+            contacto;
+
 
         document.getElementById("formularioTarjeta").style.display = "none";
         document.getElementById("resultado").style.display = "block";
@@ -296,18 +512,36 @@ document.getElementById("formularioRegistro")
     }
 });
 
-function descargarQR(){
-    const imagen = document.querySelector("#codigoQR img");
+async function descargarQR(){
+    const boleto = document.getElementById("boletoVIP");
+    const qr = document.querySelector("#codigoQR img, #codigoQR canvas");
 
-    if(!imagen){
+    if(!qr){
         alert("El código QR todavía no está listo.");
         return;
     }
 
-    const enlace = document.createElement("a");
-    enlace.href = imagen.src;
-    enlace.download = "Mi-invitacion-FormuJANDK.png";
-    enlace.click();
+    if(typeof html2canvas !== "function"){
+        alert("No se pudo cargar la herramienta de descarga.");
+        return;
+    }
+
+    try{
+        const imagen = await html2canvas(boleto, {
+            scale: 3,
+            backgroundColor: null,
+            useCORS: true
+        });
+
+        const enlace = document.createElement("a");
+        enlace.download = "Boleto-VIP-FormuJANDK.png";
+        enlace.href = imagen.toDataURL("image/png");
+        enlace.click();
+
+    }catch(error){
+        console.error(error);
+        alert("No se pudo descargar el boleto completo.");
+    }
 }
 
 cargarFormulario();
