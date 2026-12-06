@@ -108,6 +108,45 @@ button{
     </label>
 </section>
 
+
+<section class="tarjeta">
+    <h2>🎟️ Personalización del boleto VIP</h2>
+    <p class="nota">
+        Personaliza los datos que aparecerán en la entrada digital
+        de cada invitado.
+    </p>
+
+    <label>
+        Categoría del boleto
+        <input type="text" id="boletoCategoria"
+        value="VIP PASS" placeholder="Ej. VIP PASS">
+    </label>
+
+    <label>
+        Nivel de acceso
+        <input type="text" id="boletoNivel"
+        value="FULL ACCESS" placeholder="Ej. FULL ACCESS">
+    </label>
+
+    <label>
+        Nombre del organizador
+        <input type="text" id="boletoOrganizador"
+        placeholder="Nombre del organizador">
+    </label>
+
+    <label>
+        Teléfono de contacto
+        <input type="text" id="boletoTelefono"
+        placeholder="Teléfono de contacto">
+    </label>
+
+    <label>
+        Correo de contacto
+        <input type="email" id="boletoCorreo"
+        placeholder="Correo de contacto">
+    </label>
+</section>
+
 <section class="tarjeta">
     <h2>Preguntas personalizadas</h2>
     <p class="nota">
@@ -135,6 +174,7 @@ button{
 <script>
 let eventoId = null;
 let preguntas = [];
+
 
 async function iniciarEditor(){
     const mensaje = document.getElementById("mensaje");
@@ -177,15 +217,34 @@ async function iniciarEditor(){
             configuracion.descripcion || "";
 
         const campos = configuracion.campos_personales || {
-    nombre: true,
-    telefono: true,
-    correo: true
-};
+            nombre: true,
+            telefono: true,
+            correo: true
+        };
 
-document.getElementById("campoNombre").checked = true;
-document.getElementById("campoTelefono").checked = campos.telefono;
-document.getElementById("campoCorreo").checked = campos.correo;
-            preguntas = Array.isArray(configuracion.preguntas)
+        document.getElementById("campoNombre").checked = true;
+        document.getElementById("campoTelefono").checked = campos.telefono;
+        document.getElementById("campoCorreo").checked = campos.correo;
+
+        // Cargar los datos guardados del boleto VIP
+        const boleto = configuracion.boleto || {};
+
+        document.getElementById("boletoCategoria").value =
+            boleto.categoria || "VIP PASS";
+
+        document.getElementById("boletoNivel").value =
+            boleto.nivel || "FULL ACCESS";
+
+        document.getElementById("boletoOrganizador").value =
+            boleto.organizador || "";
+
+        document.getElementById("boletoTelefono").value =
+            boleto.telefono || "";
+
+        document.getElementById("boletoCorreo").value =
+            boleto.correo || "";
+
+        preguntas = Array.isArray(configuracion.preguntas)
             ? configuracion.preguntas
             : [];
 
@@ -197,6 +256,7 @@ document.getElementById("campoCorreo").checked = campos.correo;
         mensaje.style.color = "#B91C1C";
     }
 }
+
 
 function agregarPregunta(){
     preguntas.push({
@@ -317,6 +377,7 @@ function mostrarPreguntas(){
     });
 }
 
+
 async function guardarFormulario(){
     const boton = document.getElementById("btnGuardar");
     const mensaje = document.getElementById("mensaje");
@@ -341,17 +402,25 @@ async function guardarFormulario(){
         }
 
         const configuracion = {
-    titulo: document.getElementById("tituloFormulario").value.trim(),
-    descripcion: document.getElementById("descripcionFormulario").value.trim(),
+            titulo: document.getElementById("tituloFormulario").value.trim(),
+            descripcion: document.getElementById("descripcionFormulario").value.trim(),
 
-    campos_personales: {
-        nombre: true,
-        telefono: document.getElementById("campoTelefono").checked,
-        correo: document.getElementById("campoCorreo").checked
-    },
+            campos_personales: {
+                nombre: true,
+                telefono: document.getElementById("campoTelefono").checked,
+                correo: document.getElementById("campoCorreo").checked
+            },
 
-    preguntas: preguntas
-};
+            boleto: {
+                categoria: document.getElementById("boletoCategoria").value.trim(),
+                nivel: document.getElementById("boletoNivel").value.trim(),
+                organizador: document.getElementById("boletoOrganizador").value.trim(),
+                telefono: document.getElementById("boletoTelefono").value.trim(),
+                correo: document.getElementById("boletoCorreo").value.trim()
+            },
+
+            preguntas: preguntas
+        };
 
         const {data:sesionData,error:sesionError} =
             await supabaseClient.auth.getUser();
@@ -369,7 +438,7 @@ async function guardarFormulario(){
 
         if(error) throw error;
 
-        mensaje.textContent = "¡Formulario guardado correctamente!";
+        mensaje.textContent = "¡Formulario y boleto VIP guardados correctamente!";
         mensaje.style.color = "#059669";
 
     }catch(error){
@@ -380,6 +449,7 @@ async function guardarFormulario(){
         boton.disabled = false;
     }
 }
+
 
 iniciarEditor();
 </script>
