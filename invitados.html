@@ -157,6 +157,20 @@
         <h2>Control de acceso QR</h2>
         <p>Escanea el código QR de cada invitado para registrar automáticamente su entrada y salida.</p>
 
+        <div style="display:flex; gap:10px; margin:20px 0;">
+    <button id="modoEntrada"
+        onclick="cambiarModo('entrada')"
+        style="flex:1; padding:13px; border:0; border-radius:9px; background:#059669; color:white; font-weight:700;">
+        ENTRADA
+    </button>
+
+    <button id="modoSalida"
+        onclick="cambiarModo('salida')"
+        style="flex:1; padding:13px; border:0; border-radius:9px; background:#EDE9FE; color:#5B21B6; font-weight:700;">
+        SALIDA
+    </button>
+</div>
+
         <div id="lectorQR" style="
             width: 100%;
             max-width: 450px;
@@ -205,6 +219,7 @@ let eventoActualId = null;
 let procesandoQR = false;
 let ultimoQR = "";
 let ultimoTiempoQR = 0;
+let modoAcceso = "entrada";
 function vibrar(tipo) {
     if (!navigator.vibrate) return;
 
@@ -218,6 +233,32 @@ function vibrar(tipo) {
 
     if (tipo === "usado") {
         navigator.vibrate([100, 70, 100, 70, 100]);
+    }
+}
+
+function cambiarModo(modo) {
+    modoAcceso = modo;
+
+    const entrada = document.getElementById("modoEntrada");
+    const salida = document.getElementById("modoSalida");
+    const resultado = document.getElementById("resultadoEscaner");
+
+    if (modo === "entrada") {
+        entrada.style.background = "#059669";
+        entrada.style.color = "white";
+
+        salida.style.background = "#EDE9FE";
+        salida.style.color = "#5B21B6";
+
+        resultado.textContent = "Modo ENTRADA activado.";
+    } else {
+        salida.style.background = "#2563EB";
+        salida.style.color = "white";
+
+        entrada.style.background = "#EDE9FE";
+        entrada.style.color = "#5B21B6";
+
+        resultado.textContent = "Modo SALIDA activado.";
     }
 }
 
@@ -365,55 +406,79 @@ async function procesarCodigoQR(codigo) {
             throw new Error("Este QR no pertenece a un invitado de este evento.");
         }
 
-        // Primera lectura: registrar ENTRADA
-        if (!invitado.hora_ingreso) {
-            const { error: errorEntrada } = await supabaseClient
-                .from("invitados_evento")
-                .update({
-                    hora_ingreso: new Date().toISOString(),
-                    asistio: true
-                })
-                .eq("id", invitado.id);
+        
+        // CONTROL DE ENTRADA Y SALIDA SEGÚN EL MODO SELECCIONADO
+        if (modoAcceso === "entrada") {
 
-            if (errorEntrada) throw errorEntrada;
+            if (!invitado.hora_ingreso) {
+                const { error: errorEntrada } = await supabaseClient
+                    .from("invitados_evento")
+                    .update({
+                        hora_ingreso: new Date().toISOString(),
+                        asistio: true
+                    })
+                    .eq("id", invitado.id);
 
-            vibrar("entrada");
-            
-            resultado.textContent =
-                "✅ ENTRADA REGISTRADA — " + invitado.nombre;
+                if (errorEntrada) throw errorEntrada;
 
-            resultado.style.background = "#DCFCE7";
-            resultado.style.color = "#166534";
+                vibrar("entrada");
 
-        // Segunda lectura: registrar SALIDA
-        } else if (!invitado.hora_salida) {
-            const { error: errorSalida } = await supabaseClient
-                .from("invitados_evento")
-                .update({
-                    hora_salida: new Date().toISOString()
-                })
-                .eq("id", invitado.id);
+                resultado.textContent =
+                    "✅ ENTRADA REGISTRADA — " + invitado.nombre;
 
-            if (errorSalida) throw errorSalida;
+                resultado.style.background = "#DCFCE7";
+                resultado.style.color = "#166534";
 
-            vibrar("salida");
-            
-            resultado.textContent =
-                "↗ SALIDA REGISTRADA — " + invitado.nombre;
+            } else {
+                vibrar("usado");
 
-            resultado.style.background = "#DBEAFE";
-            resultado.style.color = "#1E40AF";
+                resultado.textContent =
+                    "⚠ ENTRADA YA REGISTRADA — " + invitado.nombre;
 
-        // Tercera lectura: boleto ya utilizado
+                resultado.style.background = "#FEE2E2";
+                resultado.style.color = "#B91C1C";
+            }
+
         } else {
-           vibrar("usado");
-           
-            resultado.textContent =
-                "⚠ BOLETO YA UTILIZADO — " + invitado.nombre;
 
-            resultado.style.background = "#FEE2E2";
-            resultado.style.color = "#B91C1C";
+            if (!invitado.hora_ingreso) {
+                vibrar("usado");
+
+                resultado.textContent =
+                    "⚠ ESTE INVITADO NO HA REGISTRADO SU ENTRADA — " + invitado.nombre;
+
+                resultado.style.background = "#FEE2E2";
+                resultado.style.color = "#B91C1C";
+
+            } else if (!invitado.hora_salida) {
+                const { error: errorSalida } = await supabaseClient
+                    .from("invitados_evento")
+                    .update({
+                        hora_salida: new Date().toISOString()
+                    })
+                    .eq("id", invitado.id);
+
+                if (errorSalida) throw errorSalida;
+
+                vibrar("salida");
+
+                resultado.textContent =
+                    "↗ SALIDA REGISTRADA — " + invitado.nombre;
+
+                resultado.style.background = "#DBEAFE";
+                resultado.style.color = "#1E40AF";
+
+            } else {
+                vibrar("usado");
+
+                resultado.textContent =
+                    "⚠ SALIDA YA REGISTRADA — " + invitado.nombre;
+
+                resultado.style.background = "#FEE2E2";
+                resultado.style.color = "#B91C1C";
+            }
         }
+
 
     } catch (error) {
         console.error(error);
