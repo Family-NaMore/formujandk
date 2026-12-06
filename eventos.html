@@ -327,7 +327,58 @@ async function cargarMisEventos() {
             const lugar = document.createElement("p");
             lugar.textContent = "Lugar: " + (evento.lugar || "No especificado");
 
-            tarjeta.append(titulo, tipo, fecha, lugar);
+            
+const botonInvitados = document.createElement("a");
+
+botonInvitados.textContent = "Administrar invitados";
+botonInvitados.href = "invitados.html?evento=" + encodeURIComponent(evento.id);
+
+botonInvitados.style.cssText = `
+    display:inline-block;
+    margin-top:12px;
+    padding:11px 18px;
+    background:#7C3AED;
+    color:white;
+    text-decoration:none;
+    border-radius:9px;
+    font-weight:600;
+    font-size:14px;
+`;
+
+const botonCompartir = document.createElement("button");
+
+botonCompartir.textContent = "📋 Copiar enlace de invitación";
+
+botonCompartir.style.cssText = `
+    display:inline-block;
+    margin-top:12px;
+    margin-left:10px;
+    padding:11px 18px;
+    background:#059669;
+    color:white;
+    border:none;
+    text-decoration:none;
+    border-radius:9px;
+    font-weight:600;
+    font-size:14px;
+    cursor:pointer;
+`;
+
+botonCompartir.onclick = async () => {
+    const enlace = 
+        "https://family-namore.github.io/formujandk/registro-invitacion.html?evento="
+        + encodeURIComponent(evento.id);
+
+    try {
+        await navigator.clipboard.writeText(enlace);
+        alert("¡Enlace de invitación copiado! Ya puedes compartirlo.");
+    } catch (error) {
+        prompt("Copia este enlace para compartir:", enlace);
+    }
+};
+
+tarjeta.append(titulo, tipo, fecha, lugar, botonInvitados, botonCompartir);
+
             contenedor.appendChild(tarjeta);
         });
 
