@@ -4,138 +4,200 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FormuJANDK | Administración</title>
+    <title id="tituloPagina">FormuJANDK | Administración</title>
+
     <link rel="stylesheet" href="styles.css">
-<style>
-    body {
-        visibility: hidden;
-    }
-/* LOGO MODERNO FORMUJANDK */
 
-.logo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 27px;
-    font-weight: 800;
-    color: #4C1D95;
-    letter-spacing: -1px;
-}
+    <style>
+        * {
+            box-sizing: border-box;
+        }
 
-.logo-icono {
-    width: 38px;
-    height: 38px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #7C3AED, #2563EB);
-    color: white;
-    font-size: 25px;
-    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.25);
-}
+        body {
+            visibility: hidden;
+            margin: 0;
+            background: #F8F7FF;
+            font-family: Arial, sans-serif;
+            color: #1E1B4B;
+        }
 
-.logo-texto > span {
-    background: linear-gradient(90deg, #9333EA, #2563EB);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-</style>
+        .panel {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .menu-lateral {
+            width: 250px;
+            background: #fff;
+            border-right: 1px solid #e5e7eb;
+            padding: 25px 15px;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 800;
+            color: #4C1D95;
+            margin-bottom: 35px;
+        }
+
+        .logo span {
+            color: #7C3AED;
+        }
+
+        .menu-lateral button {
+            width: 100%;
+            padding: 13px;
+            margin: 5px 0;
+            border: none;
+            border-radius: 10px;
+            background: transparent;
+            color: #475569;
+            text-align: left;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .menu-lateral button:hover,
+        .menu-lateral button.activo {
+            background: #F3E8FF;
+            color: #7C3AED;
+            font-weight: bold;
+        }
+
+        .contenido {
+            flex: 1;
+            min-width: 0;
+            padding: 30px;
+        }
+
+        .barra-superior {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .barra-superior h1 {
+            margin: 0;
+            font-size: 26px;
+        }
+
+        .contenido-principal {
+            background: white;
+            padding: 25px;
+            border-radius: 16px;
+            min-height: 400px;
+            box-shadow: 0 3px 15px rgba(0,0,0,.04);
+        }
+
+        @media (max-width: 750px) {
+            .panel {
+                flex-direction: column;
+            }
+
+            .menu-lateral {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #e5e7eb;
+                padding: 15px;
+            }
+
+            .logo {
+                margin-bottom: 15px;
+            }
+
+            .menu-opciones {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 5px;
+            }
+
+            .contenido {
+                padding: 18px;
+            }
+        }
+    </style>
 </head>
+
 <body>
 
-<header class="encabezado">
-    <div class="logo">
-    <span class="logo-icono">✓</span>
-    <span class="logo-texto">Formu<span>JANDK</span></span>
+<div class="panel">
+
+    <aside class="menu-lateral">
+
+        <div class="logo">
+            ✓ Formu<span>JANDK</span>
+        </div>
+
+        <nav class="menu-opciones">
+            <button class="activo" onclick="mostrarSeccion('inicio', this)">
+                🏠 Inicio
+            </button>
+
+            <button onclick="mostrarSeccion('formularios', this)">
+                📋 Formularios
+            </button>
+
+            <button onclick="mostrarSeccion('herramientas', this)">
+               🛠️ Herramientas
+            </button>
+            
+            <button onclick="mostrarSeccion('respuestas', this)">
+                📊 Respuestas
+            </button>
+
+            <button onclick="mostrarSeccion('eventos', this)">
+                📅 Eventos
+            </button>
+
+            <button onclick="mostrarSeccion('invitaciones', this)">
+                🎟️ Invitaciones
+            </button>
+
+            <button onclick="mostrarSeccion('invitados', this)">
+                👥 Invitados
+            </button>
+
+            <button onclick="mostrarSeccion('asistencia', this)">
+                📷 Control de asistencia
+            </button>
+        </nav>
+
+    </aside>
+
+    <main class="contenido">
+
+        <div class="barra-superior">
+            <h1 id="tituloSeccion">Panel de administración</h1>
+            <a href="index.html" class="boton-login">Ver página</a>
+        </div>
+
+        <section class="contenido-principal" id="contenidoPrincipal">
+
+            <h2>Bienvenido a FormuJANDK</h2>
+
+            <p>
+                Desde aquí podrás administrar tus formularios,
+                eventos, invitaciones y asistencia.
+            </p>
+
+        </section>
+
+    </main>
+
 </div>
-    <a href="index.html" class="boton-login">Ver página</a>
-</header>
 
-<main class="funciones">
-    <h2>Panel de administración</h2>
-    <p class="subtitulo">Gestiona todos tus formularios desde aquí.</p>
-
-    <div class="tarjetas">
-        <article class="tarjeta">
-            <div class="icono morado">＋</div>
-            <h3>Crear formulario</h3>
-            <p>Diseña un nuevo formulario personalizado.</p>
-            <button class="boton-principal" onclick="crearFormulario()">
-                Crear formulario
-            </button>
-        </article>
-
-        <article class="tarjeta">
-            <div class="icono azul">▤</div>
-            <h3>Mis formularios</h3>
-            <p>Consulta y administra tus formularios.</p>
-            <div id="listaFormularios">Todavía no hay formularios.</div>
-        </article>
-
-        <article class="tarjeta"
-    onclick="abrirTodasLasRespuestas()"
-    style="cursor:pointer;">
-            <div class="icono rosa">↗</div>
-            <h3>Respuestas</h3>
-            <p>Consulta las respuestas recibidas.</p>
-        </article>
-    </div>
-<section class="funciones">
-    <h2>Herramientas QR</h2>
-    <p class="subtitulo">Genera y escanea códigos QR desde FormuJANDK.</p>
-
-    <div class="tarjetas">
-        <article class="tarjeta">
-            <div class="icono morado">▦</div>
-            <h3>Generar código QR</h3>
-            <p>Escribe un enlace o texto para crear tu código QR.</p>
-
-            <input
-                type="text"
-                id="qrTexto"
-                placeholder="Pega aquí un enlace o texto"
-                style="width:100%;padding:13px;margin:15px 0;border:1px solid #ddd;border-radius:10px;"
-            >
-
-            <button class="boton-principal" onclick="generarQR()">
-                Generar QR
-            </button>
-
-            <div id="qrResultado" style="margin-top:20px;"></div>
-        </article>
-
-        <article class="tarjeta">
-            <div class="icono azul">▣</div>
-            <h3>Escanear código QR</h3>
-            <p>Activa la cámara para leer un código QR.</p>
-
-            <button class="boton-principal" onclick="iniciarEscaner()">
-                Activar cámara
-            </button>
-
-            <button class="boton-principal" onclick="detenerEscaner()" style="margin-top:10px;">
-                Detener cámara
-            </button>
-
-            <div id="lectorQR" style="width:100%;margin-top:20px;"></div>
-            <p id="resultadoEscaner" style="margin-top:15px;word-break:break-word;"></p>
-        </article>
-    </div>
-</section>
-</main>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://unpkg.com/html5-qrcode"></script>
+<script src="supabase.js"></script>
+
 <script>
 (async function protegerAdministrador() {
     try {
-        const { data, error } = await supabaseClient.auth.getSession();
+        const { data, error } =
+            await supabaseClient.auth.getSession();
 
         if (error || !data.session) {
             window.location.replace("login.html");
@@ -150,6 +212,171 @@
 })();
 </script>
 
+
+<script>
+function mostrarSeccion(seccion, boton) {
+    const contenido = document.getElementById("contenidoPrincipal");
+    const titulo = document.getElementById("tituloSeccion");
+
+    document.querySelectorAll(".menu-lateral button")
+        .forEach(b => b.classList.remove("activo"));
+
+    if (boton) {
+        boton.classList.add("activo");
+    }
+
+    const secciones = {
+        inicio: {
+            titulo: "Panel de administración",
+            contenido: `
+                <h2>Bienvenido a FormuJANDK</h2>
+                <p>Administra tus formularios, eventos, invitaciones y asistencia desde un solo lugar.</p>
+            `
+        },
+        formularios: {
+            titulo: "Mis formularios",
+            contenido: `<div id="listaFormularios">Cargando formularios...</div>`
+        },
+        
+        herramientas: {
+    titulo: "Herramientas",
+    contenido: `
+        <div class="tarjeta">
+            <h2>Generador de códigos QR</h2>
+            <p>Escribe un enlace o texto para crear tu código QR.</p>
+
+            <input
+                type="text"
+                id="qrTexto"
+                placeholder="Pega aquí el enlace o texto"
+                style="width:100%; padding:12px; margin:12px 0;"
+            >
+
+            <button class="boton-principal" onclick="generarQR()">
+                Generar QR
+            </button>
+
+            <div id="qrResultado" style="margin-top:20px;"></div>
+        </div>
+    `
+},
+        
+        respuestas: {
+            titulo: "Respuestas",
+            contenido: `<div id="listaRespuestas"></div><div id="estadisticasRespuestas"></div>`
+        },
+        eventos: {
+    titulo: "Gestión de eventos",
+    contenido: `
+        <div class="tarjeta">
+            <h2>Crear nuevo evento</h2>
+
+            <form id="formularioEvento">
+                <div class="formulario">
+                    <div class="campo">
+                        <label for="nombre">Nombre del evento *</label>
+                        <input id="nombre" type="text" required placeholder="Ej. Boda Jhon y Kateryn">
+                    </div>
+
+                    <div class="campo">
+                        <label for="tipo">Tipo de evento *</label>
+                        <select id="tipo" required>
+                            <option value="">Seleccionar</option>
+                            <option value="Social">Social</option>
+                            <option value="Empresarial">Empresarial</option>
+                        </select>
+                    </div>
+
+                    <div class="campo">
+                        <label for="fecha">Fecha *</label>
+                        <input id="fecha" type="date" required>
+                    </div>
+
+                    <div class="campo">
+                        <label for="hora">Hora</label>
+                        <input id="hora" type="time">
+                    </div>
+
+                    <div class="campo completo">
+                        <label for="lugar">Lugar</label>
+                        <input id="lugar" type="text" placeholder="Dirección o nombre del lugar">
+                    </div>
+
+                    <div class="campo completo">
+                        <label for="descripcion">Descripción</label>
+                        <textarea id="descripcion" placeholder="Información sobre el evento"></textarea>
+                    </div>
+                </div>
+
+                <div style="margin-top:20px;">
+                    <button id="btnCrear" type="submit">Crear evento</button>
+                </div>
+
+                <div id="mensaje" role="status"></div>
+            </form>
+        </div>
+
+        <div class="tarjeta" id="seccionMisEventos">
+            <h2>Mis eventos</h2>
+            <p>Consulta y administra los eventos que has creado.</p>
+            <div id="listaEventos">Cargando tus eventos...</div>
+        </div>
+    `
+},
+        invitaciones: {
+    titulo: "Configuración de invitaciones",
+    contenido: `
+        <div class="tarjeta">
+            <h2>Mis eventos</h2>
+            <p>Selecciona un evento para configurar su formulario de inscripción y el diseño de sus boletos.</p>
+            <div id="listaEventosInvitaciones">
+                Cargando eventos...
+            </div>
+        </div>
+    `
+},
+        invitados: {
+            titulo: "Gestión de invitados",
+            contenido: `<p>En este espacio integraremos la administración de invitados.</p>`
+        },
+        asistencia: {
+            titulo: "Control de asistencia",
+            contenido: `<p>En este espacio integraremos el lector QR y el registro de entradas y salidas.</p>`
+        }
+    };
+
+    const seleccion = secciones[seccion];
+
+    if (!seleccion) return;
+
+    titulo.textContent = seleccion.titulo;
+    contenido.innerHTML = seleccion.contenido;
+
+    if (seccion === "formularios" && typeof cargarFormularios === "function") {
+        cargarFormularios();
+    }
+    
+    if (seccion === "eventos" && typeof inicializarGestionEventos === "function") {
+    inicializarGestionEventos();
+    }
+
+    if (seccion === "invitaciones" && typeof inicializarInvitaciones === "function") {
+    inicializarInvitaciones();
+    }
+     
+    if (seccion === "invitados" && typeof inicializarGestionInvitados === "function") {
+    inicializarGestionInvitados();
+    }
+    
+    if (seccion === "respuestas" && typeof abrirTodasLasRespuestas === "function") {
+        abrirTodasLasRespuestas();
+    }
+}
+</script>
+
+
+<script src="app.js"></script>
 <script src="admin.js"></script>
+
 </body>
 </html>
