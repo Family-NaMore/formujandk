@@ -1,5 +1,7 @@
 
 let formularios = [];
+let preguntasInvitacion = [];
+let eventoInvitacionActualId = null;
 let formularioActual = null;
 let usuarioActual = null;
 
@@ -35,6 +37,7 @@ async function cargarFormularios() {
         if (error) throw error;
 
         formularios = data || [];
+        console.log("FORMULARIOS:", formularios);
         mostrarFormularios();
 
     } catch (error) {
@@ -45,6 +48,574 @@ async function cargarFormularios() {
     }
 }
 
+async function inicializarGestionEventos() {
+    const formulario = document.getElementById("formularioEvento");
+
+    if (!formulario) return;
+
+    await cargarMisEventos();
+
+    formulario.addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const boton = document.getElementById("btnCrear");
+        const mensaje = document.getElementById("mensaje");
+
+        boton.disabled = true;
+        mensaje.textContent = "Guardando evento...";
+
+        try {
+            const { data: sesionData, error: sesionError } =
+                await supabaseClient.auth.getUser();
+
+            if (sesionError || !sesionData.user) {
+                window.location.href = "login.html";
+                return;
+            }
+
+            const { error } = await supabaseClient
+                .from("eventos")
+                .insert({
+                    nombre: document.getElementById("nombre").value.trim(),
+                    tipo: document.getElementById("tipo").value,
+                    descripcion: document.getElementById("descripcion").value.trim(),
+                    fecha: document.getElementById("fecha").value,
+                    hora: document.getElementById("hora").value || null,
+                    lugar: document.getElementById("lugar").value.trim(),
+                    propietario: sesionData.user.id
+                });
+
+            if (error) throw error;
+
+            mensaje.textContent = "¡Evento creado correctamente!";
+            mensaje.style.color = "#059669";
+
+            formulario.reset();
+
+            await cargarMisEventos();
+
+        } catch (error) {
+            console.error(error);
+            mensaje.textContent =
+                "No se pudo crear el evento: " + error.message;
+            mensaje.style.color = "#DC2626";
+        } finally {
+            boton.disabled = false;
+        }
+    });
+}
+
+
+async function cargarMisEventos() {
+    const contenedor = document.getElementById("listaEventos");
+
+    if (!contenedor) return;
+
+    try {
+        const { data: sesionData, error: sesionError } =
+            await supabaseClient.auth.getUser();
+
+        if (sesionError || !sesionData.user) {
+            window.location.href = "login.html";
+            return;
+        }
+
+        const { data: eventos, error } = await supabaseClient
+            .from("eventos")
+            .select("*")
+            .eq("propietario", sesionData.user.id)
+            .order("id", { ascending: false });
+
+        if (error) throw error;
+
+        contenedor.innerHTML = "";
+
+        if (!eventos || eventos.length === 0) {
+            contenedor.innerHTML =
+                "<p>Aún no tienes eventos creados.</p>";
+            return;
+        }
+
+        eventos.forEach(evento => {
+            const tarjeta = document.createElement("div");
+
+            tarjeta.style.cssText =
+                "padding:18px;border:1px solid #E4E0EF;border-radius:12px;margin-top:15px;";
+
+            const titulo = document.createElement("h3");
+            titulo.textContent = evento.nombre;
+
+            const tipo = document.createElement("p");
+            tipo.textContent =
+                "Tipo: " + (evento.tipo || "No especificado");
+
+            const fecha = document.createElement("p");
+            fecha.textContent = "Fecha: " + evento.fecha;
+
+            const lugar = document.createElement("p");
+            lugar.textContent =
+                "Lugar: " + (evento.lugar || "No especificado");
+
+            const botonInvitados = document.createElement("a");
+            botonInvitados.textContent = "Administrar invitados";
+            botonInvitados.href =
+                "invitados.html?evento=" + encodeURIComponent(evento.id);
+
+            botonInvitados.style.cssText =
+                "display:inline-block;margin-top:12px;padding:11px 18px;background:#7C3AED;color:white;text-decoration:none;border-radius:9px;font-weight:600;";
+
+            const botonCompartir = document.createElement("button");
+            botonCompartir.textContent =
+                "📋 Copiar enlace de invitación";
+
+            botonCompartir.style.cssText =
+                "display:inline-block;margin:12px 0 0 10px;padding:11px 18px;background:#059669;color:white;border:none;border-radius:9px;font-weight:600;cursor:pointer;";
+
+            botonCompartir.onclick = async () => {
+                const enlace =
+                    "https://family-namore.github.io/formujandk/registro-invitacion.html?evento="
+                    + encodeURIComponent(evento.id);
+
+                try {
+                    await navigator.clipboard.writeText(enlace);
+                    alert("¡Enlace de invitación copiado!");
+                } catch (error) {
+                    prompt(
+                        "Copia este enlace para compartir:",
+                        enlace
+                    );
+                }
+            };
+
+            tarjeta.append(
+                titulo,
+                tipo,
+                fecha,
+                lugar,
+                botonInvitados,
+                botonCompartir
+            );
+
+            contenedor.appendChild(tarjeta);
+        });
+
+    } catch (error) {
+        console.error(error);
+        contenedor.textContent =
+            "No se pudieron cargar los eventos: " + error.message;
+    }
+}
+
+async function inicializarGestionInvitados() {
+    const contenedor = document.getElementById("contenidoPrincipal");
+
+    if (!contenedor) return;
+
+    contenedor.innerHTML = `
+        <div class="tarjeta">
+            <h2>👥 Gestión de invitados</h2>
+            <p>Selecciona un evento para administrar sus invitados.</p>
+            <div id="listaEventosInvitados"></div>
+        </div>
+    `;
+}
+
+async function inicializarGestionInvitados() {
+    const contenedor = document.getElementById("contenidoPrincipal");
+
+    if (!contenedor) return;
+
+    contenedor.innerHTML = `
+        <div class="tarjeta">
+            <h2>👥 Gestión de invitados</h2>
+            <p>Selecciona un evento para administrar sus invitados.</p>
+            <div id="listaEventosInvitados"></div>
+        </div>
+    `;
+
+    try {
+        const { data: sesionData, error: sesionError } =
+            await supabaseClient.auth.getUser();
+
+        if (sesionError || !sesionData.user) {
+            window.location.href = "login.html";
+            return;
+        }
+
+        const { data: eventos, error } = await supabaseClient
+            .from("eventos")
+            .select("id,nombre,fecha,lugar")
+            .eq("propietario", sesionData.user.id)
+            .order("id", { ascending: false });
+
+        if (error) throw error;
+
+        const lista = document.getElementById("listaEventosInvitados");
+
+        if (!eventos || eventos.length === 0) {
+            lista.innerHTML = "<p>Aún no tienes eventos creados.</p>";
+            return;
+        }
+
+        eventos.forEach(evento => {
+            const tarjeta = document.createElement("div");
+
+            tarjeta.style.cssText =
+                "padding:15px;border:1px solid #E4E0EF;border-radius:12px;margin-top:12px;";
+
+            tarjeta.innerHTML = `
+    <h3>${evento.nombre}</h3>
+    <p>Fecha: ${evento.fecha || "No especificada"}</p>
+    <p>Lugar: ${evento.lugar || "No especificado"}</p>
+
+    <button
+        onclick="abrirGestionInvitados('${evento.id}')"
+        style="margin-top:12px;padding:11px 18px;background:#7C3AED;color:white;border:none;border-radius:9px;cursor:pointer;font-weight:600;">
+        👥 Administrar invitados
+    </button>
+`;
+
+            lista.appendChild(tarjeta);
+        });
+
+    } catch (error) {
+        console.error(error);
+        const lista = document.getElementById("listaEventosInvitados");
+
+        if (lista) {
+            lista.textContent =
+                "No se pudieron cargar los eventos: " + error.message;
+        }
+    }
+}
+
+function abrirGestionInvitados(idEvento) {
+    const contenedor = document.getElementById("contenidoPrincipal");
+
+    if (!contenedor) return;
+
+    contenedor.innerHTML = `
+        <div class="tarjeta">
+            <button
+                onclick="inicializarGestionInvitados()"
+                style="padding:10px 16px;background:#64748b;color:white;border:0;border-radius:8px;cursor:pointer;">
+                ← Volver a eventos
+            </button>
+
+            <h2>👥 Administración de invitados</h2>
+
+            <iframe
+                src="invitados.html?evento=${encodeURIComponent(idEvento)}"
+                allow="camera; microphone"
+                title="Administración de invitados"
+                style="width:100%;height:1100px;border:0;border-radius:12px;margin-top:15px;">
+            </iframe>
+        </div>
+    `;
+}
+
+async function inicializarInvitaciones() {
+    const contenedor = document.getElementById("listaEventosInvitaciones");
+
+    if (!contenedor) return;
+
+    contenedor.textContent = "Cargando tus eventos...";
+
+    try {
+        const { data: sesionData, error: sesionError } =
+            await supabaseClient.auth.getUser();
+
+        if (sesionError || !sesionData.user) {
+            window.location.href = "login.html";
+            return;
+        }
+
+        const { data: eventos, error } = await supabaseClient
+            .from("eventos")
+            .select("id,nombre,fecha,hora,lugar,tipo")
+            .eq("propietario", sesionData.user.id)
+            .order("id", { ascending: false });
+
+        if (error) throw error;
+
+        contenedor.innerHTML = "";
+
+        if (!eventos || eventos.length === 0) {
+            contenedor.textContent = "Todavía no tienes eventos creados.";
+            return;
+        }
+
+        eventos.forEach(evento => {
+            const tarjeta = document.createElement("div");
+
+            tarjeta.style.cssText =
+                "padding:18px;border:1px solid #E4E0EF;border-radius:12px;margin-top:15px;";
+
+            const titulo = document.createElement("h3");
+            titulo.textContent = evento.nombre;
+
+            const fecha = document.createElement("p");
+            fecha.textContent = "Fecha: " + evento.fecha;
+
+            const boton = document.createElement("button");
+            boton.textContent = "Configurar invitación";
+            boton.style.cssText =
+                "padding:11px 18px;background:#7C3AED;color:white;border:0;border-radius:9px;cursor:pointer;font-weight:600;";
+
+            boton.onclick = () => {
+                mostrarEditorInvitacion(evento.id);
+            };
+
+            tarjeta.append(titulo, fecha, boton);
+            contenedor.appendChild(tarjeta);
+        });
+
+    } catch (error) {
+        console.error(error);
+        contenedor.textContent =
+            "No se pudieron cargar los eventos: " + error.message;
+    }
+}
+
+
+async function mostrarEditorInvitacion(idEvento) {
+    eventoInvitacionActualId = idEvento;
+
+    const contenedor = document.getElementById("contenidoPrincipal");
+    if (!contenedor) return;
+
+    contenedor.innerHTML = `
+        <div class="tarjeta">
+            <button onclick="mostrarSeccion('invitaciones')"
+                style="padding:10px 16px;background:#64748b;color:white;border:0;border-radius:8px;cursor:pointer;">
+                ← Volver a mis eventos
+            </button>
+
+            <h2 style="margin-top:20px;">Configurar invitación</h2>
+            <p id="nombreEventoInvitacion">Cargando evento...</p>
+
+            <div id="editorInvitacionContenido">
+                <h3>Formulario de inscripción</h3>
+
+                <label>Título del formulario</label>
+                <input type="text" id="tituloFormulario">
+
+                <label>Descripción</label>
+                <textarea id="descripcionFormulario"></textarea>
+
+                <hr>
+                <h3>Datos personales</h3>
+
+                <label>
+                    <input type="checkbox" id="campoNombre" checked disabled>
+                    Nombre (obligatorio)
+                </label>
+
+                <label>
+                    <input type="checkbox" id="campoTelefono">
+                    Solicitar teléfono
+                </label>
+
+                <label>
+                    <input type="checkbox" id="campoCorreo">
+                    Solicitar correo electrónico
+                </label>
+
+                <hr>
+                <h3>Diseño del boleto VIP</h3>
+
+                <label>Categoría</label>
+                <input type="text" id="boletoCategoria">
+
+                <label>Nivel</label>
+                <input type="text" id="boletoNivel">
+
+                <label>Organizador</label>
+                <input type="text" id="boletoOrganizador">
+
+                <label>Teléfono del organizador</label>
+                <input type="text" id="boletoTelefono">
+
+                <label>Correo del organizador</label>
+                <input type="email" id="boletoCorreo">
+
+                <hr>
+                <h3>Preguntas personalizadas</h3>
+
+                <div id="listaPreguntas"></div>
+
+                <button type="button" onclick="agregarPreguntaInvitacion()">
+                    + Agregar pregunta
+                </button>
+
+                <hr>
+
+                <button type="button" onclick="guardarConfiguracionInvitacion()">
+                    Guardar configuración
+                </button>
+
+                <p id="mensaje"></p>
+            </div>
+        </div>
+    `;
+
+    try {
+        const { data: sesionData, error: sesionError } =
+            await supabaseClient.auth.getUser();
+
+        if (sesionError || !sesionData.user) {
+            window.location.href = "login.html";
+            return;
+        }
+
+        const { data: evento, error } = await supabaseClient
+            .from("eventos")
+            .select("id,nombre,fecha,configuracion_formulario")
+            .eq("id", idEvento)
+            .eq("propietario", sesionData.user.id)
+            .single();
+
+        if (error) throw error;
+
+        document.getElementById("nombreEventoInvitacion").textContent =
+            evento.nombre;
+
+        const configuracion = evento.configuracion_formulario || {};
+
+        document.getElementById("tituloFormulario").value =
+            configuracion.titulo || "Registro de invitados";
+
+        document.getElementById("descripcionFormulario").value =
+            configuracion.descripcion || "";
+
+        const campos = configuracion.campos_personales || {
+            nombre: true,
+            telefono: true,
+            correo: true
+        };
+
+        document.getElementById("campoNombre").checked = true;
+        document.getElementById("campoTelefono").checked =
+            campos.telefono ?? true;
+        document.getElementById("campoCorreo").checked =
+            campos.correo ?? true;
+
+        const boleto = configuracion.boleto || {};
+
+        document.getElementById("boletoCategoria").value =
+            boleto.categoria || "VIP PASS";
+
+        document.getElementById("boletoNivel").value =
+            boleto.nivel || "FULL ACCESS";
+
+        document.getElementById("boletoOrganizador").value =
+            boleto.organizador || "";
+
+        document.getElementById("boletoTelefono").value =
+            boleto.telefono || "";
+
+        document.getElementById("boletoCorreo").value =
+            boleto.correo || "";
+
+        preguntasInvitacion = Array.isArray(configuracion.preguntas)
+            ? configuracion.preguntas
+            : [];
+
+        mostrarPreguntasInvitacion();
+
+    } catch (error) {
+        console.error(error);
+        document.getElementById("editorInvitacionContenido").textContent =
+            "No se pudo cargar el evento: " + error.message;
+    }
+}
+
+
+function agregarPreguntaInvitacion() {
+    preguntasInvitacion.push({
+        id: crypto.randomUUID(),
+        texto: "",
+        tipo: "texto",
+        obligatoria: false,
+        opciones: []
+    });
+
+    mostrarPreguntasInvitacion();
+}
+
+function mostrarPreguntasInvitacion() {
+    const contenedor = document.getElementById("listaPreguntas");
+
+    if (!contenedor) return;
+
+    contenedor.innerHTML = "";
+
+    preguntasInvitacion.forEach((pregunta, indice) => {
+        const tarjeta = document.createElement("div");
+
+        tarjeta.style.cssText =
+            "padding:15px;border:1px solid #ddd;border-radius:10px;margin:12px 0;";
+
+        tarjeta.innerHTML = `
+            <label>Pregunta ${indice + 1}</label>
+            <input type="text"
+                value="${pregunta.texto.replace(/"/g, "&quot;")}"
+                placeholder="Escribe tu pregunta"
+                onchange="preguntasInvitacion[${indice}].texto=this.value">
+
+            <label>Tipo de respuesta</label>
+            <select onchange="cambiarTipoPreguntaInvitacion(${indice},this.value)">
+                <option value="texto">Texto corto</option>
+                <option value="parrafo">Párrafo</option>
+                <option value="email">Correo electrónico</option>
+                <option value="telefono">Teléfono</option>
+                <option value="fecha">Fecha</option>
+                <option value="select">Lista desplegable</option>
+                <option value="opcion">Opción única</option>
+            </select>
+
+            <label>
+                <input type="checkbox"
+                    ${pregunta.obligatoria ? "checked" : ""}
+                    onchange="preguntasInvitacion[${indice}].obligatoria=this.checked">
+                Pregunta obligatoria
+            </label>
+
+            <div id="opcionesPregunta${indice}"></div>
+
+            <button type="button"
+                onclick="eliminarPreguntaInvitacion(${indice})">
+                Eliminar pregunta
+            </button>
+        `;
+
+        contenedor.appendChild(tarjeta);
+
+        tarjeta.querySelector("select").value = pregunta.tipo;
+
+        if (["select", "opcion"].includes(pregunta.tipo)) {
+            const opciones = tarjeta.querySelector(`#opcionesPregunta${indice}`);
+
+            opciones.innerHTML = `
+                <label>Opciones (separadas por comas)</label>
+                <input type="text"
+                    value="${(pregunta.opciones || []).join(", ").replace(/"/g, "&quot;")}"
+                    onchange="preguntasInvitacion[${indice}].opciones=this.value.split(',').map(o=>o.trim()).filter(Boolean)">
+            `;
+        }
+    });
+}
+
+function cambiarTipoPreguntaInvitacion(indice, tipo) {
+    preguntasInvitacion[indice].tipo = tipo;
+    mostrarPreguntasInvitacion();
+}
+
+function eliminarPreguntaInvitacion(indice) {
+    preguntasInvitacion.splice(indice, 1);
+    mostrarPreguntasInvitacion();
+}
+
 function generarCodigo() {
     if (window.crypto && crypto.randomUUID) {
         return crypto.randomUUID().replace(/-/g, "");
@@ -53,6 +624,82 @@ function generarCodigo() {
     return Date.now().toString(36) +
         Math.random().toString(36).substring(2, 12);
 }
+
+async function guardarConfiguracionInvitacion() {
+    const mensaje = document.getElementById("mensaje");
+
+    try {
+        if (!eventoInvitacionActualId) {
+            throw new Error("No hay un evento seleccionado.");
+        }
+
+        const preguntasIncompletas = preguntasInvitacion.some(
+            pregunta => !pregunta.texto.trim()
+        );
+
+        if (preguntasIncompletas) {
+            throw new Error("Completa el texto de todas las preguntas.");
+        }
+
+        const preguntasSinOpciones = preguntasInvitacion.some(
+            pregunta =>
+                ["select", "opcion"].includes(pregunta.tipo) &&
+                (!pregunta.opciones || pregunta.opciones.length === 0)
+        );
+
+        if (preguntasSinOpciones) {
+            throw new Error("Agrega las opciones de todas las preguntas que las necesitan.");
+        }
+
+        const configuracion = {
+            titulo: document.getElementById("tituloFormulario").value.trim(),
+            descripcion: document.getElementById("descripcionFormulario").value.trim(),
+
+            campos_personales: {
+                nombre: true,
+                telefono: document.getElementById("campoTelefono").checked,
+                correo: document.getElementById("campoCorreo").checked
+            },
+
+            boleto: {
+                categoria: document.getElementById("boletoCategoria").value.trim(),
+                nivel: document.getElementById("boletoNivel").value.trim(),
+                organizador: document.getElementById("boletoOrganizador").value.trim(),
+                telefono: document.getElementById("boletoTelefono").value.trim(),
+                correo: document.getElementById("boletoCorreo").value.trim()
+            },
+
+            preguntas: preguntasInvitacion
+        };
+
+        const { data: sesionData, error: sesionError } =
+            await supabaseClient.auth.getUser();
+
+        if (sesionError || !sesionData.user) {
+            window.location.href = "login.html";
+            return;
+        }
+
+        const { error } = await supabaseClient
+            .from("eventos")
+            .update({
+                configuracion_formulario: configuracion
+            })
+            .eq("id", eventoInvitacionActualId)
+            .eq("propietario", sesionData.user.id);
+
+        if (error) throw error;
+
+        mensaje.textContent = "¡Configuración de invitación guardada correctamente!";
+        mensaje.style.color = "#059669";
+
+    } catch (error) {
+        console.error(error);
+        mensaje.textContent = "No se pudo guardar: " + error.message;
+        mensaje.style.color = "#DC2626";
+    }
+}
+
 
 // ===================================
 // CREAR FORMULARIO
@@ -131,19 +778,26 @@ function mostrarFormularios() {
         compartir.className = "boton-principal";
         compartir.textContent = "Compartir";
         compartir.onclick = () => compartirFormulario(f.id);
+        
+        const respuestas = document.createElement("button");
+        respuestas.className = "boton-principal";
+        respuestas.textContent = "Ver respuestas";
+        respuestas.onclick = () => abrirRespuestas(f.id);
 
+        
         const eliminar = document.createElement("button");
         eliminar.textContent = "Eliminar";
         eliminar.onclick = () => eliminarFormulario(f.id);
 
         tarjeta.append(
-            titulo,
-            editar,
-            abrir,
-            qr,
-            compartir,
-            eliminar
-        );
+    titulo,
+    editar,
+    abrir,
+    qr,
+    compartir,
+    respuestas,
+    eliminar
+);
 
         lista.appendChild(tarjeta);
     });
@@ -354,7 +1008,7 @@ function editarFormulario(id) {
     formularioActual = formularios.find(f => f.id === id);
     if (!formularioActual) return;
 
-    document.querySelector("main").innerHTML = `
+    document.getElementById("contenidoPrincipal").innerHTML = `
         <h2>Editor de formularios</h2>
 
         <input id="nombreFormulario"
@@ -500,6 +1154,11 @@ function mostrarPreguntas() {
         }
 
         const bloque = document.createElement("div");
+        bloque.style.cssText = `
+           display: block;
+           width: 100%;
+           text-align: left;
+`;
         bloque.className = "tarjeta";
         bloque.style.margin = "15px 0";
 
@@ -527,6 +1186,92 @@ function mostrarPreguntas() {
         fila.append(casilla, texto);
 
         bloque.append(titulo, tipo, fila);
+        // Configuración de lógica condicional
+const condicion = document.createElement("div");
+condicion.style.margin = "12px 0";
+
+const etiquetaCondicion = document.createElement("label");
+etiquetaCondicion.textContent = "Mostrar esta pregunta solo si:";
+
+const selectorPregunta = document.createElement("select");
+selectorPregunta.style.display = "block";
+selectorPregunta.style.width = "100%";
+selectorPregunta.style.padding = "10px";
+selectorPregunta.style.margin = "8px 0";
+
+const opcionNormal = document.createElement("option");
+opcionNormal.value = "";
+opcionNormal.textContent = "Siempre mostrar";
+selectorPregunta.appendChild(opcionNormal);
+
+formularioActual.preguntas.forEach((anterior, indiceAnterior) => {
+    if (
+        indiceAnterior < i &&
+        ["select", "radio", "checkbox"].includes(anterior.tipo)
+    ) {
+        const opcion = document.createElement("option");
+        opcion.value = anterior.id;
+        opcion.textContent = anterior.titulo;
+        selectorPregunta.appendChild(opcion);
+    }
+});
+
+const selectorRespuesta = document.createElement("select");
+selectorRespuesta.style.display = "block";
+selectorRespuesta.style.width = "100%";
+selectorRespuesta.style.padding = "10px";
+
+function actualizarRespuestasCondicion() {
+    selectorRespuesta.replaceChildren();
+
+    const preguntaElegida = formularioActual.preguntas.find(
+        anterior => String(anterior.id) === selectorPregunta.value
+    );
+
+    (preguntaElegida?.opciones || []).forEach(valor => {
+        const opcion = document.createElement("option");
+        opcion.value = valor;
+        opcion.textContent = valor;
+        selectorRespuesta.appendChild(opcion);
+    });
+
+    selectorRespuesta.disabled = !preguntaElegida;
+
+    if (preguntaElegida) {
+        selectorRespuesta.value = p.condicion?.valor || "";
+    }
+}
+
+selectorPregunta.value = p.condicion?.preguntaId || "";
+
+selectorPregunta.onchange = () => {
+    if (selectorPregunta.value) {
+        p.condicion = {
+            preguntaId: Number(selectorPregunta.value),
+            valor: ""
+        };
+    } else {
+        delete p.condicion;
+    }
+
+    actualizarRespuestasCondicion();
+};
+
+selectorRespuesta.onchange = () => {
+    if (p.condicion) {
+        p.condicion.valor = selectorRespuesta.value;
+    }
+};
+
+actualizarRespuestasCondicion();
+
+condicion.append(
+    etiquetaCondicion,
+    selectorPregunta,
+    selectorRespuesta
+);
+
+bloque.appendChild(condicion);
         const mover = document.createElement("div");
 mover.style.display = "flex";
 mover.style.gap = "10px";
@@ -971,7 +1716,7 @@ function generarQR() {
         const lienzo = resultado.querySelector("canvas");
         const enlace = document.createElement("a");
 
-        enlace.download = "codigo-QR-FormuPro.png";
+        enlace.download = "codigo-QR-FormuJANDK.png";
 
         if (lienzo) {
             enlace.href = lienzo.toDataURL("image/png");
@@ -1051,33 +1796,10 @@ async function detenerEscaner() {
 cargarFormularios();
 
 // ===================================
-// VER TODAS LAS RESPUESTAS
+// MÓDULO DE RESPUESTAS FORMAJANDK
 // ===================================
 
-async function abrirTodasLasRespuestas() {
-    const principal = document.querySelector("main");
 
-    principal.innerHTML = `
-        <button class="boton-principal" onclick="volver()">
-            ← Volver al panel
-        </button>
-
-        <h2>Respuestas recibidas</h2>
-
-        <button class="boton-principal"
-            onclick="exportarExcel()">
-            Descargar respuestas Excel
-        </button>
-
-        <div id="listaRespuestas"></div>
-
-        <h2>Estadísticas generales</h2>
-
-        <div id="estadisticasRespuestas"></div>
-    `;
-
-    await cargarRespuestas();
-}
 async function cargarRespuestas(formularioId = null) {
     try {
         const usuario = await obtenerUsuario();
@@ -1103,6 +1825,7 @@ async function cargarRespuestas(formularioId = null) {
         alert("Error al cargar respuestas: " + error.message);
     }
 }
+
 
 function mostrarRespuestas(respuestas) {
     const contenedor = document.getElementById("listaRespuestas");
@@ -1177,6 +1900,112 @@ tarjeta.appendChild(bloque);
         contenedor.appendChild(tarjeta);
     });
 }
+
+
+async function abrirRespuestas(id) {
+      const principal = document.getElementById("contenidoPrincipal");
+
+principal.innerHTML = `
+    <h2>Respuestas del formulario</h2>
+
+    <button class="boton-principal"
+        onclick="exportarExcel(${id})">
+        Descargar respuestas Excel
+    </button>
+    <div id="estadisticasRespuestas"></div>
+    <div id="listaRespuestas"></div>
+
+    <button class="boton-principal" onclick="volver()">
+        Volver a formularios
+    </button>
+`;
+
+    await cargarRespuestas(id);
+}
+
+async function exportarExcel(formularioId = null) {
+    try {
+        let consulta = supabaseClient
+            .from("respuestas")
+            .select("*")
+            .order("enviado_en", { ascending: false });
+
+        if (formularioId !== null) {
+            consulta = consulta.eq("formulario_id", formularioId);
+        }
+
+        const { data, error } = await consulta;
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+            alert("Todavía no hay respuestas para descargar.");
+            return;
+        }
+
+        const preguntas = [
+            ...new Set(
+                data.flatMap(r => Object.keys(r.datos || {}))
+            )
+        ];
+
+        const encabezados = [
+            "Formulario",
+            "Fecha de envío",
+            ...preguntas
+        ];
+
+        const filas = data.map(r => {
+            const formulario = formularios.find(
+                f => f.id === r.formulario_id
+            );
+
+            return [
+                formulario?.nombre || "Formulario",
+                new Date(r.enviado_en).toLocaleString("es-CO"),
+                ...preguntas.map(p => {
+                    const valor = r.datos?.[p];
+
+                    return Array.isArray(valor)
+                        ? valor.join(", ")
+                        : String(valor ?? "");
+                })
+            ];
+        });
+
+        const escapar = valor =>
+            '"' + String(valor).replace(/"/g, '""') + '"';
+
+        const contenido = [
+            encabezados,
+            ...filas
+        ].map(fila => fila.map(escapar).join(";")).join("\r\n");
+
+        const archivo = new Blob(
+            ["\uFEFF" + contenido],
+            { type: "text/csv;charset=utf-8;" }
+        );
+
+        const enlace = document.createElement("a");
+        const url = URL.createObjectURL(archivo);
+
+        enlace.href = url;
+        enlace.download = formularioId !== null
+            ? "Respuestas_Formulario_" + formularioId + ".csv"
+            : "Todas_las_respuestas.csv";
+
+        enlace.click();
+
+        URL.revokeObjectURL(url);
+
+        alert("¡Respuestas descargadas correctamente!");
+
+    } catch (error) {
+        console.error(error);
+        alert("Error al exportar: " + error.message);
+    }
+}
+
 
 function mostrarEstadisticas(respuestas) {
     const contenedor = document.getElementById("estadisticasRespuestas");
@@ -1333,104 +2162,31 @@ function mostrarEstadisticas(respuestas) {
     });
 }
 
-async function abrirRespuestas(id) {
-    const principal = document.querySelector("main");
+// ===================================
+// VER TODAS LAS RESPUESTAS
+// ===================================
+
+async function abrirTodasLasRespuestas() {
+    const principal = document.getElementById("contenidoPrincipal");
 
     principal.innerHTML = `
-        <h2>Respuestas del formulario</h2>
+        <button class="boton-principal" onclick="volver()">
+            ← Volver al panel
+        </button>
+
+        <h2>Respuestas recibidas</h2>
 
         <button class="boton-principal"
-            onclick="exportarExcel(${id})">
+            onclick="exportarExcel()">
             Descargar respuestas Excel
         </button>
 
-        <div id="estadisticasRespuestas"></div>
-
         <div id="listaRespuestas"></div>
 
-        <button class="boton-principal" onclick="volver()">
-            Volver a formularios
-        </button>
+        <h2>Estadísticas generales</h2>
+
+        <div id="estadisticasRespuestas"></div>
     `;
 
-    await cargarRespuestas(id);
-}
-
-async function exportarExcel(formularioId = null) {
-    try {
-        let consulta = supabaseClient
-            .from("respuestas")
-            .select("*")
-            .order("enviado_en", { ascending: false });
-
-        if (formularioId !== null) {
-            consulta = consulta.eq("formulario_id", formularioId);
-        }
-
-        const { data, error } = await consulta;
-
-        if (error) throw error;
-
-        if (!data || data.length === 0) {
-            alert("Todavía no hay respuestas para descargar.");
-            return;
-        }
-
-        const preguntas = [
-            ...new Set(data.flatMap(r => Object.keys(r.datos || {})))
-        ];
-
-        const encabezados = [
-            "Formulario",
-            "Fecha de envío",
-            ...preguntas
-        ];
-
-        const filas = data.map(r => {
-            const formulario = formularios.find(
-                f => f.id === r.formulario_id
-            );
-
-            return [
-                formulario?.nombre || "Formulario",
-                new Date(r.enviado_en).toLocaleString("es-CO"),
-                ...preguntas.map(p => {
-                    const valor = r.datos?.[p];
-                    return Array.isArray(valor)
-                        ? valor.join(", ")
-                        : String(valor ?? "");
-                })
-            ];
-        });
-
-        const escapar = valor =>
-            '"' + String(valor).replace(/"/g, '""') + '"';
-
-        const contenido = [
-            encabezados,
-            ...filas
-        ].map(fila => fila.map(escapar).join(";")).join("\r\n");
-
-        const archivo = new Blob(
-            ["\uFEFF" + contenido],
-            { type: "text/csv;charset=utf-8;" }
-        );
-
-        const enlace = document.createElement("a");
-        const url = URL.createObjectURL(archivo);
-
-        enlace.href = url;
-        enlace.download = formularioId !== null
-            ? "Respuestas_Formulario_" + formularioId + ".csv"
-            : "Todas_las_respuestas.csv";
-
-        enlace.click();
-        URL.revokeObjectURL(url);
-
-        alert("¡Respuestas descargadas correctamente!");
-
-    } catch (error) {
-        console.error(error);
-        alert("Error al exportar: " + error.message);
-    }
+    await cargarRespuestas();
 }
