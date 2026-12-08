@@ -1,0 +1,458 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Editor de invitaciones | FormuJANDK</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+    margin:0;
+    font-family:Arial,sans-serif;
+    background:#F8F7FF;
+    color:#1E1B4B;
+}
+header{
+    background:linear-gradient(120deg,#4C1D95,#7C3AED);
+    color:white;
+    padding:25px;
+}
+header h1{margin:0 0 8px}
+main{max-width:900px;margin:30px auto;padding:0 16px}
+.tarjeta{
+    background:white;
+    padding:24px;
+    border-radius:15px;
+    margin-bottom:20px;
+    box-shadow:0 3px 15px #0000000d;
+}
+input,select,textarea{
+    width:100%;
+    padding:12px;
+    border:1px solid #D8D2E8;
+    border-radius:8px;
+    margin-top:7px;
+    font-size:15px;
+}
+label{display:block;font-weight:600;margin-top:17px}
+button{
+    border:0;
+    border-radius:9px;
+    padding:12px 18px;
+    cursor:pointer;
+    font-weight:600;
+    margin-top:15px;
+}
+.agregar{background:#EDE9FE;color:#5B21B6}
+.guardar{background:#7C3AED;color:white}
+.eliminar{background:#FEE2E2;color:#B91C1C}
+.pregunta{
+    border:1px solid #E4E0EF;
+    border-radius:12px;
+    padding:18px;
+    margin-top:15px;
+}
+.opciones{display:none}
+#mensaje{margin-top:15px;font-weight:600}
+.nota{color:#6B6580;font-size:14px}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Editor de invitaciones</h1>
+    <div>FormuJANDK · Personaliza el formulario de cada evento</div>
+</header>
+
+<main>
+
+<section class="tarjeta">
+    <h2 id="nombreEvento">Cargando evento...</h2>
+    <p class="nota" id="datosEvento"></p>
+
+    <label>Título del formulario</label>
+    <input id="tituloFormulario" placeholder="Ej. Registro de invitados">
+
+    <label>Descripción para los invitados</label>
+    <textarea id="descripcionFormulario" rows="3"
+    placeholder="Escribe las instrucciones para tus invitados"></textarea>
+</section>
+
+
+<section class="tarjeta">
+    <h2>Datos personales del invitado</h2>
+    <p class="nota">Elige qué información deseas solicitar en cada evento.</p>
+
+    <label>
+        <input type="checkbox" id="campoNombre" checked disabled
+        style="width:auto">
+        Nombre completo (obligatorio)
+    </label>
+
+    <label>
+        <input type="checkbox" id="campoTelefono" checked
+        style="width:auto">
+        Solicitar teléfono
+    </label>
+
+    <label>
+        <input type="checkbox" id="campoCorreo" checked
+        style="width:auto">
+        Solicitar correo electrónico
+    </label>
+</section>
+
+
+<section class="tarjeta">
+    <h2>🎟️ Personalización del boleto VIP</h2>
+    <p class="nota">
+        Personaliza los datos que aparecerán en la entrada digital
+        de cada invitado.
+    </p>
+
+    <label>
+        Categoría del boleto
+        <input type="text" id="boletoCategoria"
+        value="VIP PASS" placeholder="Ej. VIP PASS">
+    </label>
+
+    <label>
+        Nivel de acceso
+        <input type="text" id="boletoNivel"
+        value="FULL ACCESS" placeholder="Ej. FULL ACCESS">
+    </label>
+
+    <label>
+        Nombre del organizador
+        <input type="text" id="boletoOrganizador"
+        placeholder="Nombre del organizador">
+    </label>
+
+    <label>
+        Teléfono de contacto
+        <input type="text" id="boletoTelefono"
+        placeholder="Teléfono de contacto">
+    </label>
+
+    <label>
+        Correo de contacto
+        <input type="email" id="boletoCorreo"
+        placeholder="Correo de contacto">
+    </label>
+</section>
+
+<section class="tarjeta">
+    <h2>Preguntas personalizadas</h2>
+    <p class="nota">
+        Los datos básicos de nombre, teléfono y correo se gestionarán
+        por separado. Aquí puedes agregar preguntas adicionales.
+    </p>
+
+    <div id="listaPreguntas"></div>
+
+    <button class="agregar" onclick="agregarPregunta()">
+        + Agregar pregunta
+    </button>
+</section>
+
+<section class="tarjeta">
+    <button class="guardar" id="btnGuardar" onclick="guardarFormulario()">
+        Guardar formulario
+    </button>
+
+    <div id="mensaje"></div>
+</section>
+
+</main>
+
+<script>
+let eventoId = null;
+let preguntas = [];
+
+
+async function iniciarEditor(){
+    const mensaje = document.getElementById("mensaje");
+
+    try{
+        const {data:sesionData,error:sesionError} =
+            await supabaseClient.auth.getUser();
+
+        if(sesionError || !sesionData.user){
+            window.location.href = "login.html";
+            return;
+        }
+
+        const parametros = new URLSearchParams(window.location.search);
+        eventoId = parametros.get("evento");
+
+        if(!eventoId || !/^\d+$/.test(eventoId)){
+            throw new Error("No se recibió un ID de evento válido.");
+        }
+
+        const {data:evento,error} = await supabaseClient
+            .from("eventos")
+            .select("id,nombre,fecha,configuracion_formulario")
+            .eq("id",eventoId)
+            .eq("propietario",sesionData.user.id)
+            .single();
+
+        if(error) throw error;
+
+        document.getElementById("nombreEvento").textContent = evento.nombre;
+        document.getElementById("datosEvento").textContent =
+            "Fecha: " + evento.fecha;
+
+        const configuracion = evento.configuracion_formulario || {};
+
+        document.getElementById("tituloFormulario").value =
+            configuracion.titulo || "Registro de invitados";
+
+        document.getElementById("descripcionFormulario").value =
+            configuracion.descripcion || "";
+
+        const campos = configuracion.campos_personales || {
+            nombre: true,
+            telefono: true,
+            correo: true
+        };
+
+        document.getElementById("campoNombre").checked = true;
+        document.getElementById("campoTelefono").checked = campos.telefono;
+        document.getElementById("campoCorreo").checked = campos.correo;
+
+        // Cargar los datos guardados del boleto VIP
+        const boleto = configuracion.boleto || {};
+
+        document.getElementById("boletoCategoria").value =
+            boleto.categoria || "VIP PASS";
+
+        document.getElementById("boletoNivel").value =
+            boleto.nivel || "FULL ACCESS";
+
+        document.getElementById("boletoOrganizador").value =
+            boleto.organizador || "";
+
+        document.getElementById("boletoTelefono").value =
+            boleto.telefono || "";
+
+        document.getElementById("boletoCorreo").value =
+            boleto.correo || "";
+
+        preguntas = Array.isArray(configuracion.preguntas)
+            ? configuracion.preguntas
+            : [];
+
+        mostrarPreguntas();
+
+    }catch(error){
+        console.error(error);
+        mensaje.textContent = "Error: " + error.message;
+        mensaje.style.color = "#B91C1C";
+    }
+}
+
+
+function agregarPregunta(){
+    preguntas.push({
+        id: crypto.randomUUID(),
+        texto: "",
+        tipo: "texto",
+        obligatoria: false,
+        opciones: []
+    });
+
+    mostrarPreguntas();
+}
+
+function mostrarPreguntas(){
+    const contenedor = document.getElementById("listaPreguntas");
+    contenedor.replaceChildren();
+
+    if(preguntas.length === 0){
+        contenedor.textContent = "Todavía no has agregado preguntas.";
+        return;
+    }
+
+    preguntas.forEach((pregunta,indice)=>{
+        const tarjeta = document.createElement("div");
+        tarjeta.className = "pregunta";
+
+        const titulo = document.createElement("strong");
+        titulo.textContent = "Pregunta " + (indice + 1);
+        tarjeta.appendChild(titulo);
+
+        const etiqueta = document.createElement("label");
+        etiqueta.textContent = "Texto de la pregunta";
+
+        const texto = document.createElement("input");
+        texto.value = pregunta.texto || "";
+        texto.placeholder = "Escribe tu pregunta";
+        texto.addEventListener("input",()=>{
+            pregunta.texto = texto.value;
+        });
+
+        etiqueta.appendChild(texto);
+        tarjeta.appendChild(etiqueta);
+
+        const tipoLabel = document.createElement("label");
+        tipoLabel.textContent = "Tipo de respuesta";
+
+        const tipo = document.createElement("select");
+
+        const tipos = [
+            ["texto","Respuesta corta"],
+            ["parrafo","Párrafo"],
+            ["email","Correo electrónico"],
+            ["telefono","Teléfono"],
+            ["fecha","Fecha"],
+            ["seleccion","Lista desplegable"],
+            ["opcion","Opción única"]
+        ];
+
+        tipos.forEach(([valor,nombre])=>{
+            const opcion = document.createElement("option");
+            opcion.value = valor;
+            opcion.textContent = nombre;
+            tipo.appendChild(opcion);
+        });
+
+        tipo.value = pregunta.tipo || "texto";
+
+        tipo.addEventListener("change",()=>{
+            pregunta.tipo = tipo.value;
+            mostrarPreguntas();
+        });
+
+        tipoLabel.appendChild(tipo);
+        tarjeta.appendChild(tipoLabel);
+
+        const obligatorioLabel = document.createElement("label");
+        const obligatorio = document.createElement("input");
+        obligatorio.type = "checkbox";
+        obligatorio.checked = !!pregunta.obligatoria;
+        obligatorio.style.width = "auto";
+        obligatorio.addEventListener("change",()=>{
+            pregunta.obligatoria = obligatorio.checked;
+        });
+
+        obligatorioLabel.append(obligatorio," Pregunta obligatoria");
+        tarjeta.appendChild(obligatorioLabel);
+
+        if(["seleccion","opcion"].includes(pregunta.tipo)){
+            const opcionesLabel = document.createElement("label");
+            opcionesLabel.textContent = "Opciones (una por línea)";
+
+            const opciones = document.createElement("textarea");
+            opciones.rows = 4;
+            opciones.value = (pregunta.opciones || []).join("\n");
+
+            opciones.addEventListener("input",()=>{
+                pregunta.opciones = opciones.value
+                    .split("\n")
+                    .map(valor=>valor.trim())
+                    .filter(Boolean);
+            });
+
+            opcionesLabel.appendChild(opciones);
+            tarjeta.appendChild(opcionesLabel);
+        }
+
+        const eliminar = document.createElement("button");
+        eliminar.className = "eliminar";
+        eliminar.textContent = "Eliminar pregunta";
+
+        eliminar.addEventListener("click",()=>{
+            preguntas.splice(indice,1);
+            mostrarPreguntas();
+        });
+
+        tarjeta.appendChild(eliminar);
+        contenedor.appendChild(tarjeta);
+    });
+}
+
+
+async function guardarFormulario(){
+    const boton = document.getElementById("btnGuardar");
+    const mensaje = document.getElementById("mensaje");
+
+    try{
+        boton.disabled = true;
+        mensaje.textContent = "Guardando formulario...";
+
+        const incompleta = preguntas.some(p=>!p.texto.trim());
+
+        if(incompleta){
+            throw new Error("Completa el texto de todas las preguntas.");
+        }
+
+        const sinOpciones = preguntas.some(p=>
+            ["seleccion","opcion"].includes(p.tipo) &&
+            (!p.opciones || p.opciones.length === 0)
+        );
+
+        if(sinOpciones){
+            throw new Error("Agrega las opciones de las preguntas correspondientes.");
+        }
+
+        const configuracion = {
+            titulo: document.getElementById("tituloFormulario").value.trim(),
+            descripcion: document.getElementById("descripcionFormulario").value.trim(),
+
+            campos_personales: {
+                nombre: true,
+                telefono: document.getElementById("campoTelefono").checked,
+                correo: document.getElementById("campoCorreo").checked
+            },
+
+            boleto: {
+                categoria: document.getElementById("boletoCategoria").value.trim(),
+                nivel: document.getElementById("boletoNivel").value.trim(),
+                organizador: document.getElementById("boletoOrganizador").value.trim(),
+                telefono: document.getElementById("boletoTelefono").value.trim(),
+                correo: document.getElementById("boletoCorreo").value.trim()
+            },
+
+            preguntas: preguntas
+        };
+
+        const {data:sesionData,error:sesionError} =
+            await supabaseClient.auth.getUser();
+
+        if(sesionError || !sesionData.user){
+            window.location.href = "login.html";
+            return;
+        }
+
+        const {error} = await supabaseClient
+            .from("eventos")
+            .update({configuracion_formulario:configuracion})
+            .eq("id",eventoId)
+            .eq("propietario",sesionData.user.id);
+
+        if(error) throw error;
+
+        mensaje.textContent = "¡Formulario y boleto VIP guardados correctamente!";
+        mensaje.style.color = "#059669";
+
+    }catch(error){
+        console.error(error);
+        mensaje.textContent = "No se pudo guardar: " + error.message;
+        mensaje.style.color = "#B91C1C";
+    }finally{
+        boton.disabled = false;
+    }
+}
+
+
+iniciarEditor();
+</script>
+
+</body>
+</html>

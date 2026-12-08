@@ -1,0 +1,551 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Confirmación de invitación | FormuJANDK</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="supabase.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+    margin:0;
+    font-family:Arial,sans-serif;
+    background:#F8F7FF;
+    color:#1E1B4B;
+}
+header{
+    background:linear-gradient(120deg,#4C1D95,#7C3AED);
+    color:white;
+    padding:35px 20px;
+    text-align:center;
+}
+main{max-width:650px;margin:30px auto;padding:0 16px}
+.tarjeta{
+    background:white;
+    padding:25px;
+    border-radius:16px;
+    box-shadow:0 3px 18px #0000000d;
+}
+h1,h2{margin-top:0}
+label{display:block;font-weight:600;margin-top:18px}
+input,select,textarea{
+    width:100%;
+    padding:13px;
+    border:1px solid #D8D2E8;
+    border-radius:9px;
+    margin-top:7px;
+    font-size:15px;
+}
+button{
+    width:100%;
+    padding:15px;
+    margin-top:24px;
+    background:#7C3AED;
+    color:white;
+    border:0;
+    border-radius:10px;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+}
+button:disabled{opacity:.6}
+.nota{color:#6B6580;font-size:14px;line-height:1.5}
+#mensaje{margin-top:18px;font-weight:600}
+#resultado{
+    display:none;
+    text-align:center;
+    margin-top:25px;
+}
+#codigoQR{
+    display:flex;
+    justify-content:center;
+    margin:20px auto;
+}
+#codigoQR img{max-width:220px}
+
+/* DISEÑO DEL BOLETO VIP */
+#boletoVIP {
+    max-width: 420px;
+    margin: 25px auto;
+    overflow: visible;
+    position: relative;
+    border: 2px solid #C5A059;
+    border-radius: 18px;
+    background: #111111;
+    color: #F5E6B8;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+#boletoVIP::before,
+#boletoVIP::after {
+    content: "";
+    position: absolute;
+    top: 145px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #F8F7FF;
+    z-index: 5;
+}
+
+#boletoVIP::before {
+    left: -14px;
+}
+
+#boletoVIP::after {
+    right: -14px;
+}
+
+#boletoVIP .boleto-encabezado {
+    padding: 25px 15px;
+    background:
+        radial-gradient(ellipse at top, rgba(197,160,89,0.22), transparent 70%),
+        linear-gradient(135deg, #080808, #292015, #080808);
+    border-bottom: 2px dashed #C5A059;
+}
+
+#boletoVIP .boleto-estrellas {
+    color: #D6B45D;
+    letter-spacing: 7px;
+    font-size: 19px;
+}
+
+#boletoVIP .boleto-encabezado h2 {
+    margin: 12px 0 4px;
+    color: #E5C778;
+    font-size: 36px;
+    letter-spacing: 4px;
+}
+
+#boletoVIP .boleto-encabezado p {
+    margin: 5px 0;
+    color: #FFFFFF;
+    letter-spacing: 5px;
+    font-weight: bold;
+}
+
+#boletoVIP #ticketFolio {
+    margin-top: 14px;
+    padding: 7px 14px;
+    display: inline-block;
+    border: 1px solid #C5A059;
+    border-radius: 20px;
+    color: #E5C778;
+    font-size: 12px;
+    letter-spacing: 2px;
+    font-weight: bold;
+    background: rgba(197,160,89,0.10);
+}
+
+#boletoVIP .boleto-contenido {
+    padding: 22px 18px;
+}
+
+#boletoVIP .boleto-contenido {
+    border-top: 2px dashed #C5A059;
+}
+
+#boletoVIP .boleto-etiqueta,
+#boletoVIP .boleto-invitado p {
+    color: #C5A059;
+    font-size: 12px;
+    letter-spacing: 3px;
+    font-weight: bold;
+}
+
+#boletoVIP #ticketEvento {
+    color: #F5E6B8;
+    font-size: 23px;
+    margin: 8px 0 20px;
+}
+
+#boletoVIP .boleto-datos {
+    padding: 12px;
+    border-top: 1px solid #80652F;
+    border-bottom: 1px solid #80652F;
+    text-align: left;
+    color: #FFFFFF;
+    font-size: 14px;
+}
+
+#boletoVIP .boleto-invitado {
+    margin: 22px 0;
+}
+
+#boletoVIP #ticketInvitado {
+    color: #E5C778;
+    font-size: 23px;
+    overflow-wrap: anywhere;
+}
+
+#boletoVIP #codigoQR {
+    display: flex;
+    justify-content: center;
+    padding: 15px;
+    margin: 15px auto;
+    width: fit-content;
+    background: white;
+    border-radius: 10px;
+}
+
+#boletoVIP .boleto-pie {
+    color: #C5A059;
+    font-size: 10px;
+    letter-spacing: 2px;
+    margin-top: 18px;
+}
+
+#boletoVIP #ticketOrganizador,
+#boletoVIP #ticketContacto {
+    color: #D5D5D5;
+    font-size: 12px;
+    margin: 5px;
+}
+
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+</head>
+
+<body>
+
+<header>
+    <h1 id="tituloEvento">Tu invitación</h1>
+    <p>Confirma tu asistencia</p>
+</header>
+
+<main>
+<section class="tarjeta" id="formularioTarjeta">
+    <h2 id="tituloFormulario">Registro de invitados</h2>
+    <p class="nota" id="descripcionFormulario"></p>
+
+    <form id="formularioRegistro">
+
+        <div id="camposPersonales"></div>
+        <div id="preguntasPersonalizadas"></div>
+
+        <button type="submit" id="btnRegistrar">
+            Confirmar asistencia
+        </button>
+
+    </form>
+
+    <div id="mensaje"></div>
+</section>
+
+
+<section class="tarjeta" id="resultado">
+    <h2>¡Tu invitación VIP está lista!</h2>
+    <p>Presenta esta entrada digital al ingresar al evento.</p>
+
+    <div id="boletoVIP">
+        <div class="boleto-encabezado">
+            <div class="boleto-estrellas">★ ★ ★ ★ ★</div>
+            <h2 id="ticketCategoria">VIP PASS</h2>
+            <p id="ticketNivel">FULL ACCESS</p>
+            <p id="ticketFolio">BOLETO N.º FJ-000000</p>
+        </div>
+
+        <div class="boleto-contenido">
+            <p class="boleto-etiqueta">EVENTO</p>
+            <h3 id="ticketEvento"></h3>
+
+            <div class="boleto-datos">
+                <p><strong>FECHA:</strong> <span id="ticketFecha"></span></p>
+                <p><strong>LUGAR:</strong> <span id="ticketLugar"></span></p>
+            </div>
+
+            <div class="boleto-invitado">
+                <p>INVITADO</p>
+                <h2 id="ticketInvitado"></h2>
+            </div>
+
+            <div id="codigoQR"></div>
+
+            <p class="boleto-pie">
+                 VÁLIDO PARA UNA PERSONA
+                <br>
+                ENTRADA PERSONAL E INTRANSFERIBLE
+            </p>
+            <p id="ticketOrganizador"></p>
+            <p id="ticketContacto"></p>
+        </div>
+    </div>
+
+    <button onclick="descargarQR()">Descargar mi QR</button>
+</section>
+
+</main>
+
+<script>
+let eventoId = null;
+let eventoActual = null;
+let configuracion = {};
+let codigoGenerado = null;
+
+function crearCampo(contenedor, id, texto, tipo, obligatorio){
+    const etiqueta = document.createElement("label");
+    etiqueta.textContent = texto;
+
+    const campo = document.createElement("input");
+    campo.id = id;
+    campo.type = tipo;
+    campo.required = !!obligatorio;
+
+    etiqueta.appendChild(campo);
+    contenedor.appendChild(etiqueta);
+}
+
+
+async function cargarFormulario(){
+    const mensaje = document.getElementById("mensaje");
+
+    try{
+        const parametros = new URLSearchParams(window.location.search);
+        eventoId = parametros.get("evento");
+
+        if(!eventoId || !/^\d+$/.test(eventoId)){
+            throw new Error("El enlace de invitación no es válido.");
+        }
+
+        const {data, error} = await supabaseClient.functions.invoke(
+            "registrar-invitacion",
+            {
+                body: {
+                    accion: "obtener_formulario",
+                    evento_id: Number(eventoId)
+                }
+            }
+        );
+
+        if(error) throw error;
+        if(!data || !data.correcto){
+            throw new Error(data?.error || "No se pudo cargar el evento.");
+        }
+
+        eventoActual = data.evento;
+        configuracion = data.configuracion || {};
+
+        document.getElementById("tituloEvento").textContent = eventoActual.nombre;
+
+        document.getElementById("tituloFormulario").textContent =
+            configuracion.titulo || "Registro de invitados";
+
+        document.getElementById("descripcionFormulario").textContent =
+            configuracion.descripcion || "";
+
+        const personales = configuracion.campos_personales || {
+            nombre:true,
+            telefono:true,
+            correo:true
+        };
+
+        const contenedor = document.getElementById("camposPersonales");
+        contenedor.innerHTML = "";
+
+        crearCampo(contenedor,"nombre","Nombre completo","text",true);
+
+        if(personales.telefono){
+            crearCampo(contenedor,"telefono","Teléfono","tel",false);
+        }
+
+        if(personales.correo){
+            crearCampo(contenedor,"correo","Correo electrónico","email",false);
+        }
+
+        mostrarPreguntas();
+
+    }catch(error){
+        console.error(error);
+        mensaje.textContent = error.message || "No se pudo cargar el formulario.";
+        mensaje.style.color = "#B91C1C";
+        document.getElementById("btnRegistrar").disabled = true;
+    }
+}
+
+
+function mostrarPreguntas(){
+    const contenedor = document.getElementById("preguntasPersonalizadas");
+    contenedor.replaceChildren();
+
+    (configuracion.preguntas || []).forEach((pregunta,indice)=>{
+        const etiqueta = document.createElement("label");
+        etiqueta.textContent = pregunta.texto;
+
+        let campo;
+
+        if(["seleccion","opcion"].includes(pregunta.tipo)){
+            campo = document.createElement("select");
+
+            const inicial = document.createElement("option");
+            inicial.value = "";
+            inicial.textContent = "Selecciona una opción";
+            campo.appendChild(inicial);
+
+            (pregunta.opciones || []).forEach(valor=>{
+                const opcion = document.createElement("option");
+                opcion.value = valor;
+                opcion.textContent = valor;
+                campo.appendChild(opcion);
+            });
+
+        }else if(pregunta.tipo === "parrafo"){
+            campo = document.createElement("textarea");
+            campo.rows = 4;
+
+        }else{
+            campo = document.createElement("input");
+            campo.type = {
+                email:"email",
+                telefono:"tel",
+                fecha:"date"
+            }[pregunta.tipo] || "text";
+        }
+
+        campo.id = "pregunta_" + indice;
+        campo.required = !!pregunta.obligatoria;
+
+        etiqueta.appendChild(campo);
+        contenedor.appendChild(etiqueta);
+    });
+}
+
+
+document.getElementById("formularioRegistro")
+.addEventListener("submit", async function(e){
+    e.preventDefault();
+
+    const boton = document.getElementById("btnRegistrar");
+    const mensaje = document.getElementById("mensaje");
+
+    try{
+        boton.disabled = true;
+        mensaje.textContent = "Registrando tu invitación...";
+
+        const respuestas = (configuracion.preguntas || []).map((pregunta, indice)=>({
+            preguntaId: pregunta.id,
+            pregunta: pregunta.texto,
+            valor: document.getElementById("pregunta_" + indice)?.value || ""
+        }));
+
+        const registro = {
+            accion: "registrar",
+            evento_id: Number(eventoId),
+            nombre: document.getElementById("nombre").value.trim(),
+            telefono: document.getElementById("telefono")?.value.trim() || "",
+            correo: document.getElementById("correo")?.value.trim() || "",
+            respuestas_personalizadas: respuestas
+        };
+
+        const {data, error} = await supabaseClient.functions.invoke(
+            "registrar-invitacion",
+            {body: registro}
+        );
+
+        if(error) throw error;
+
+        if(!data || !data.correcto || !data.codigo_qr){
+            throw new Error(data?.error || "No se pudo generar el código QR.");
+        }
+
+        codigoGenerado = data.codigo_qr;
+        document.getElementById("ticketFolio").textContent =
+           "BOLETO N.º " + (data.folio || "");
+        const nombreInvitado = registro.nombre;
+        window.nombreInvitado = nombreInvitado;
+
+        document.getElementById("codigoQR").replaceChildren();
+
+        new QRCode(document.getElementById("codigoQR"), {
+            text: codigoGenerado,
+            width: 220,
+            height: 220
+        });
+        
+        // Personalizar el boleto VIP
+        const boleto = configuracion.boleto || {};
+
+        document.getElementById("ticketCategoria").textContent =
+            boleto.categoria || "VIP PASS";
+
+        document.getElementById("ticketNivel").textContent =
+            boleto.nivel || "FULL ACCESS";
+
+        document.getElementById("ticketEvento").textContent =
+            eventoActual.nombre || "";
+
+        document.getElementById("ticketFecha").textContent =
+            eventoActual.fecha || "";
+
+        document.getElementById("ticketLugar").textContent =
+            eventoActual.lugar || "Por confirmar";
+
+        document.getElementById("ticketInvitado").textContent =
+        nombreInvitado;
+
+        document.getElementById("ticketOrganizador").textContent =
+            boleto.organizador
+                ? "Organiza: " + boleto.organizador
+                : "";
+
+        const contacto = [
+        ].filter(Boolean).join(" · ");
+
+        document.getElementById("ticketContacto").textContent =
+            contacto;
+
+
+        document.getElementById("formularioTarjeta").style.display = "none";
+        document.getElementById("resultado").style.display = "block";
+
+    }catch(error){
+        console.error(error);
+        mensaje.textContent = error.message || "No se pudo completar el registro. Intenta nuevamente.";
+        mensaje.style.color = "#B91C1C";
+        boton.disabled = false;
+    }
+});
+
+async function descargarQR(){
+    const boleto = document.getElementById("boletoVIP");
+    const qr = document.querySelector("#codigoQR img, #codigoQR canvas");
+
+    if(!qr){
+        alert("El código QR todavía no está listo.");
+        return;
+    }
+
+    if(typeof html2canvas !== "function"){
+        alert("No se pudo cargar la herramienta de descarga.");
+        return;
+    }
+
+    try{
+        const imagen = await html2canvas(boleto, {
+            scale: 3,
+            backgroundColor: null,
+            useCORS: true
+        });
+
+        const enlace = document.createElement("a");
+        enlace.download = "Boleto-VIP-FormuJANDK.png";
+        enlace.href = imagen.toDataURL("image/png");
+        enlace.click();
+
+    }catch(error){
+        console.error(error);
+        alert("No se pudo descargar el boleto completo.");
+    }
+}
+
+cargarFormulario();
+</script>
+
+</body>
+</html>

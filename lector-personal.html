@@ -1,0 +1,344 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FormuJANDK | Acceso del personal</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #F8F7FF;
+            color: #1E1B4B;
+            font-family: Arial, sans-serif;
+        }
+
+        .contenedor {
+            max-width: 520px;
+            margin: 35px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 18px;
+            box-shadow: 0 5px 25px rgba(0,0,0,.08);
+        }
+
+        h1 {
+            text-align: center;
+            color: #4C1D95;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 9px;
+            font-size: 17px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 10px;
+            border: 0;
+            border-radius: 9px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+        }
+
+        .principal {
+            background: #7C3AED;
+        }
+
+        .entrada {
+            background: #059669;
+        }
+
+        .salida {
+            background: #DC2626;
+        }
+
+        .seleccionado {
+            outline: 4px solid #DDD6FE;
+        }
+
+        #zonaEscaner,
+        #panelLector {
+            display: none;
+        }
+
+        #resultado {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 9px;
+            text-align: center;
+        }
+
+        .oculto {
+            display: none;
+        }
+
+        .nota {
+            color: #64748B;
+            font-size: 13px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="contenedor">
+
+    <h1>🎟️ FormuJANDK</h1>
+    <p style="text-align:center;">Acceso del personal</p>
+
+    <section id="panelAcceso">
+        <label>Código de acceso del evento</label>
+        <input
+            type="password"
+            id="codigoAcceso"
+            maxlength="12"
+            placeholder="Ingresa el código"
+            autocomplete="off"
+        >
+
+        <button class="principal" onclick="validarAcceso()">
+            Ingresar
+        </button>
+
+        <p class="nota">
+            Este acceso es exclusivo para el personal autorizado.
+        </p>
+    </section>
+
+    <section id="panelLector">
+
+        <h2 id="nombreEvento" style="text-align:center;"></h2>
+
+        <p style="text-align:center;">
+            Selecciona el movimiento que vas a registrar:
+        </p>
+
+        <button
+            id="btnEntrada"
+            class="entrada seleccionado"
+            onclick="cambiarModo('entrada')">
+            🟢 ENTRADA
+        </button>
+
+        <button
+            id="btnSalida"
+            class="salida"
+            onclick="cambiarModo('salida')">
+            🔴 SALIDA
+        </button>
+
+        <div id="zonaEscaner">
+            <div id="lectorQR"></div>
+        </div>
+
+        <button class="principal" onclick="iniciarEscaner()">
+            📷 Abrir cámara
+        </button>
+
+        <button
+            style="background:#64748B;"
+            onclick="cerrarSesionPersonal()">
+            Cerrar sesión
+        </button>
+
+        <div id="resultado"></div>
+    </section>
+
+</div>
+
+
+<script>
+let eventoId = new URLSearchParams(window.location.search).get("evento");
+let codigoAccesoActual = "";
+let modoActual = "entrada";
+let escanerQR = null;
+let procesandoQR = false;
+
+function mostrarResultado(mensaje, correcto = false) {
+    const resultado = document.getElementById("resultado");
+
+    resultado.textContent = mensaje;
+    resultado.style.background = correcto ? "#D1FAE5" : "#FEE2E2";
+    resultado.style.color = correcto ? "#065F46" : "#991B1B";
+}
+
+async function llamarFuncion(datos) {
+    const { data, error } = await supabaseClient.functions.invoke(
+        "acceso-personal",
+        { body: datos }
+    );
+
+    if (error) {
+        let mensaje = "No se pudo conectar con el servidor.";
+
+        try {
+            const respuesta = await error.context.json();
+            mensaje = respuesta.error || mensaje;
+        } catch (_) {}
+
+        throw new Error(mensaje);
+    }
+
+    if (data.error) {
+        throw new Error(data.error);
+    }
+
+    return data;
+}
+
+async function validarAcceso() {
+    const codigo = document.getElementById("codigoAcceso")
+        .value.trim().toUpperCase();
+
+    if (!eventoId) {
+        mostrarResultado("El enlace no contiene un evento válido.");
+        return;
+    }
+
+    if (codigo.length !== 12) {
+        mostrarResultado("El código debe tener 12 caracteres.");
+        return;
+    }
+
+    try {
+        const respuesta = await llamarFuncion({
+            evento_id: eventoId,
+            codigo: codigo,
+            accion: "validar"
+        });
+
+        codigoAccesoActual = codigo;
+
+        document.getElementById("nombreEvento").textContent =
+            respuesta.evento;
+
+        document.getElementById("panelAcceso").style.display = "none";
+        document.getElementById("panelLector").style.display = "block";
+
+        mostrarResultado("Acceso autorizado. Bienvenido.", true);
+
+    } catch (error) {
+        mostrarResultado(error.message);
+    }
+}
+
+function cambiarModo(modo) {
+    modoActual = modo;
+
+    document.getElementById("btnEntrada")
+        .classList.toggle("seleccionado", modo === "entrada");
+
+    document.getElementById("btnSalida")
+        .classList.toggle("seleccionado", modo === "salida");
+
+    mostrarResultado(
+        modo === "entrada"
+            ? "Modo Entrada seleccionado."
+            : "Modo Salida seleccionado.",
+        true
+    );
+}
+
+async function iniciarEscaner() {
+    if (escanerQR) {
+        mostrarResultado("El lector ya está activo.", true);
+        return;
+    }
+
+    try {
+        document.getElementById("zonaEscaner").style.display = "block";
+
+        escanerQR = new Html5Qrcode("lectorQR");
+
+        await escanerQR.start(
+            { facingMode: "environment" },
+            {
+                fps: 10,
+                qrbox: { width: 250, height: 250 }
+            },
+            codigo => procesarCodigoQR(codigo),
+            () => {}
+        );
+
+        mostrarResultado("Cámara activa. Escanea un boleto.", true);
+
+    } catch (error) {
+        escanerQR = null;
+        mostrarResultado("No se pudo iniciar la cámara. Verifica los permisos.");
+        console.error(error);
+    }
+}
+
+async function procesarCodigoQR(qr) {
+    if (procesandoQR) return;
+
+    procesandoQR = true;
+
+    try {
+        const respuesta = await llamarFuncion({
+            evento_id: eventoId,
+            codigo: codigoAccesoActual,
+            accion: "registrar",
+            qr: qr,
+            modo: modoActual
+        });
+
+        mostrarResultado(
+            respuesta.mensaje + " Invitado: " + respuesta.invitado,
+            true
+        );
+
+        if (navigator.vibrate) navigator.vibrate(150);
+
+    } catch (error) {
+        mostrarResultado(error.message);
+    } finally {
+        setTimeout(() => {
+            procesandoQR = false;
+        }, 1500);
+    }
+}
+
+async function cerrarSesionPersonal() {
+    if (escanerQR) {
+        try {
+            await escanerQR.stop();
+            await escanerQR.clear();
+        } catch (error) {
+            console.warn(error);
+        }
+    }
+
+    escanerQR = null;
+    codigoAccesoActual = "";
+
+    document.getElementById("panelLector").style.display = "none";
+    document.getElementById("panelAcceso").style.display = "block";
+    document.getElementById("codigoAcceso").value = "";
+    document.getElementById("zonaEscaner").style.display = "none";
+
+    mostrarResultado("Sesión cerrada.");
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,855 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invitados | FormuJANDK</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="supabase.js"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Inter, sans-serif;
+            background: #F8F7FF;
+            color: #1E1B4B;
+        }
+
+        header {
+            background: white;
+            padding: 20px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 15px #0000000a;
+        }
+
+        .logo {
+            font-size: 23px;
+            font-weight: 800;
+            color: #4C1D95;
+        }
+
+        .logo span { color: #7C3AED; }
+
+        .volver {
+            color: #6D28D9;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        main {
+            width: 90%;
+            max-width: 1100px;
+            margin: 40px auto;
+        }
+
+        .encabezado { margin-bottom: 25px; }
+
+        .encabezado h1 {
+            font-size: 29px;
+            margin-bottom: 8px;
+        }
+
+        .encabezado p {
+            color: #77738C;
+        }
+
+        .tarjeta {
+            background: white;
+            padding: 25px;
+            border-radius: 17px;
+            box-shadow: 0 5px 25px #00000008;
+            margin-bottom: 22px;
+        }
+
+        .tarjeta h2 {
+            margin-top: 0;
+            font-size: 19px;
+        }
+
+        .datos-evento {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .dato {
+            background: #F8F7FF;
+            padding: 13px;
+            border-radius: 9px;
+        }
+
+        .dato small {
+            display: block;
+            color: #77738C;
+            margin-bottom: 5px;
+        }
+
+        .dato strong { font-size: 14px; }
+
+        .estado {
+            padding: 14px;
+            border-radius: 10px;
+            background: #F3E8FF;
+            color: #6D28D9;
+            margin-top: 15px;
+        }
+
+        @media(max-width:650px) {
+            .datos-evento { grid-template-columns: 1fr; }
+            .tarjeta { padding: 18px; }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">Formu<span>JANDK</span></div>
+    <a class="volver" href="eventos.html">← Volver a eventos</a>
+</header>
+
+<main>
+    <section class="encabezado">
+        <h1>Administración de invitados</h1>
+        <p>Gestiona las invitaciones y los códigos QR de cada participante.</p>
+    </section>
+
+    <section class="tarjeta">
+        <h2>Información del evento</h2>
+
+        <div class="datos-evento">
+            <div class="dato">
+                <small>Nombre del evento</small>
+                <strong id="nombreEvento">Cargando...</strong>
+            </div>
+
+            <div class="dato">
+                <small>Fecha</small>
+                <strong id="fechaEvento">Cargando...</strong>
+            </div>
+
+            <div class="dato">
+                <small>Hora</small>
+                <strong id="horaEvento">Cargando...</strong>
+            </div>
+
+            <div class="dato">
+                <small>Lugar</small>
+                <strong id="lugarEvento">Cargando...</strong>
+            </div>
+        </div>
+
+        <div class="estado" id="indicadorEstadoEvento">
+            Cargando información del evento...
+        </div>
+    </section>
+    <section class="tarjeta">
+        
+<div class="tarjeta" id="panelAsistencia">
+    <div style="
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:20px;
+">
+    <button onclick="cambiarEstadoEvento('proximo')">
+        Próximo
+    </button>
+
+    <button onclick="cambiarEstadoEvento('en_curso')">
+        Iniciar evento
+    </button>
+
+    <button onclick="cambiarEstadoEvento('finalizado')">
+        Finalizar evento
+    </button>
+</div>
+    
+    <h2>Panel de asistencia</h2>
+    <p>Resumen de asistencia del evento en tiempo real.</p>
+
+    <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; margin-top:20px;">
+
+        <div class="dato">
+            <strong>Total invitados</strong>
+            <h2 id="totalInvitados">0</h2>
+        </div>
+
+        <div class="dato">
+            <strong>Han ingresado</strong>
+            <h2 id="totalIngresos">0</h2>
+        </div>
+
+        <div class="dato">
+            <strong>Han salido</strong>
+            <h2 id="totalSalidas">0</h2>
+        </div>
+
+        <div class="dato">
+            <strong>Siguen dentro</strong>
+            <h2 id="totalDentro">0</h2>
+        </div>
+
+    </div>
+
+    <p id="actualizacionAsistencia" style="font-size:12px; color:#64748b; margin-top:12px;">
+        Esperando datos...
+    </p>
+
+    
+<hr style="margin:20px 0; border:0; border-top:1px solid #E2E8F0;">
+
+
+<hr style="margin:20px 0; border:0; border-top:1px solid #E2E8F0;">
+
+<h3>Consultar invitados</h3>
+
+<button
+    onclick="exportarAsistenciaExcel()"
+    style="
+        width:100%;
+        padding:13px;
+        margin:10px 0;
+        border:0;
+        border-radius:9px;
+        background:#15803D;
+        color:white;
+        font-weight:700;
+        cursor:pointer;
+    ">
+    📥 Descargar asistencia Excel
+</button>
+
+<input
+    type="text"
+    id="buscarInvitado"
+    placeholder="🔍 Buscar invitado por nombre..."
+    oninput="filtrarInvitados()"
+    style="width:100%; padding:13px; border:1px solid #CBD5E1; border-radius:9px; margin:12px 0;"
+>
+
+<div style="display:flex; flex-wrap:wrap; gap:8px; margin:10px 0;">
+    <button onclick="filtrarPorEstado('todos')">Todos</button>
+    <button onclick="filtrarPorEstado('pendiente')">Pendientes</button>
+    <button onclick="filtrarPorEstado('dentro')">Dentro</button>
+    <button onclick="filtrarPorEstado('salio')">Salieron</button>
+</div>
+
+<div id="listaHistorialAsistencia" style="margin-top:15px;">
+    <p style="color:#64748b; text-align:center;">
+        Escribe un nombre para consultar invitados.
+    </p>
+</div>
+
+
+</div>
+
+        <h2>Control de acceso QR</h2>
+        <p>Escanea el código QR de cada invitado para registrar automáticamente su entrada y salida.</p>
+
+        <div style="display:flex; gap:10px; margin:20px 0;">
+    <button id="modoEntrada"
+        onclick="cambiarModo('entrada')"
+        style="flex:1; padding:13px; border:0; border-radius:9px; background:#059669; color:white; font-weight:700;">
+        ENTRADA
+    </button>
+
+    <button id="modoSalida"
+        onclick="cambiarModo('salida')"
+        style="flex:1; padding:13px; border:0; border-radius:9px; background:#EDE9FE; color:#5B21B6; font-weight:700;">
+        SALIDA
+    </button>
+</div>
+
+        <div id="lectorQR" style="
+            width: 100%;
+            max-width: 450px;
+            margin: 20px auto;
+        "></div>
+
+        <div id="resultadoEscaner" class="estado">
+            El lector está listo para iniciar.
+        </div>
+
+        <button id="btnIniciar" onclick="iniciarEscaner()" style="
+            background: #7C3AED;
+            color: white;
+            border: none;
+            padding: 13px 22px;
+            border-radius: 9px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 15px;
+        ">
+            Iniciar lector QR
+        </button>
+
+        <button id="btnDetener" onclick="detenerEscaner()" style="
+            background: #EDE9FE;
+            color: #5B21B6;
+            border: none;
+            padding: 13px 22px;
+            border-radius: 9px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 15px;
+            display: none;
+        ">
+            Detener lector
+        </button>
+    </section>
+
+</main>
+
+
+<script>
+
+let lectorQR = null;
+let eventoActualId = null;
+let procesandoQR = false;
+let ultimoQR = "";
+let ultimoTiempoQR = 0;
+let modoAcceso = "entrada";
+let filtroEstadoInvitados = "todos";
+function vibrar(tipo) {
+    if (!navigator.vibrate) return;
+
+    if (tipo === "entrada") {
+        navigator.vibrate(300);
+    }
+
+    if (tipo === "salida") {
+        navigator.vibrate([100, 80, 100]);
+    }
+
+    if (tipo === "usado") {
+        navigator.vibrate([100, 70, 100, 70, 100]);
+    }
+}
+
+function cambiarModo(modo) {
+    modoAcceso = modo;
+
+    const entrada = document.getElementById("modoEntrada");
+    const salida = document.getElementById("modoSalida");
+    const resultado = document.getElementById("resultadoEscaner");
+
+    if (modo === "entrada") {
+        entrada.style.background = "#059669";
+        entrada.style.color = "white";
+
+        salida.style.background = "#EDE9FE";
+        salida.style.color = "#5B21B6";
+
+        resultado.textContent = "Modo ENTRADA activado.";
+    } else {
+        salida.style.background = "#2563EB";
+        salida.style.color = "white";
+
+        entrada.style.background = "#EDE9FE";
+        entrada.style.color = "#5B21B6";
+
+        resultado.textContent = "Modo SALIDA activado.";
+    }
+}
+
+
+let invitadosHistorial = [];
+
+async function exportarAsistenciaExcel() {
+    try {
+        if (!eventoActualId) {
+            alert("Primero espera a que cargue el evento.");
+            return;
+        }
+
+        if (typeof XLSX === "undefined") {
+            alert("No se pudo cargar Excel. Recarga la página.");
+            return;
+        }
+
+        const { data, error } = await supabaseClient
+            .from("invitados_evento")
+            .select("nombre, hora_ingreso, hora_salida, registrado_en")
+            .eq("evento_id", eventoActualId)
+            .order("registrado_en", { ascending: true });
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+            alert("Este evento todavía no tiene invitados.");
+            return;
+        }
+
+        const filas = data.map(invitado => ({
+            "Nombre": invitado.nombre,
+            "Fecha de registro": invitado.registrado_en
+                ? new Date(invitado.registrado_en).toLocaleString("es-CO")
+                : "",
+            "Hora de entrada": invitado.hora_ingreso
+                ? new Date(invitado.hora_ingreso).toLocaleString("es-CO")
+                : "Sin entrada",
+            "Hora de salida": invitado.hora_salida
+                ? new Date(invitado.hora_salida).toLocaleString("es-CO")
+                : "Sin salida",
+            "Estado": !invitado.hora_ingreso
+                ? "Pendiente"
+                : !invitado.hora_salida
+                    ? "Dentro"
+                    : "Salió"
+        }));
+
+        const hoja = XLSX.utils.json_to_sheet(filas);
+        const libro = XLSX.utils.book_new();
+
+        XLSX.utils.book_append_sheet(libro, hoja, "Asistencia");
+
+        XLSX.writeFile(
+            libro,
+            `Asistencia_FormuJANDK_Evento_${eventoActualId}.xlsx`
+        );
+
+    } catch (error) {
+        console.error("Error exportando asistencia:", error);
+        alert("No se pudo descargar el Excel: " + error.message);
+    }
+}
+
+async function cargarHistorialAsistencia() {
+    const lista = document.getElementById("listaHistorialAsistencia");
+
+    try {
+        const { data, error } = await supabaseClient
+            .from("invitados_evento")
+            .select("nombre, hora_ingreso, hora_salida")
+            .eq("evento_id", eventoActualId)
+            .order("registrado_en", { ascending: false });
+
+        if (error) throw error;
+
+        invitadosHistorial = data || [];
+        
+        console.log("INVITADOS CARGADOS:", data);
+        console.log("EVENTO ACTUAL:", eventoActualId);
+        
+        filtrarInvitados();
+
+    } catch (error) {
+        console.error("Error cargando historial:", error);
+        lista.textContent = "No se pudo cargar el historial.";
+    }
+}
+
+function filtrarPorEstado(estado) {
+    filtroEstadoInvitados = estado;
+    filtrarInvitados();
+}
+
+function filtrarInvitados() {
+    const lista = document.getElementById("listaHistorialAsistencia");
+    const busqueda = document.getElementById("buscarInvitado").value
+        .trim()
+        .toLowerCase();
+
+    if (!busqueda && filtroEstadoInvitados === "todos") {
+        lista.innerHTML = `
+            <p style="color:#64748b; text-align:center;">
+                Escribe un nombre o selecciona un filtro para consultar invitados.
+            </p>`;
+        return;
+    }
+
+    const resultados = invitadosHistorial.filter(invitado => {
+        const nombreCoincide = invitado.nombre.toLowerCase().includes(busqueda);
+
+        let estadoCoincide = true;
+
+        if (filtroEstadoInvitados === "pendiente") {
+            estadoCoincide = !invitado.hora_ingreso;
+        } else if (filtroEstadoInvitados === "dentro") {
+            estadoCoincide = !!invitado.hora_ingreso && !invitado.hora_salida;
+        } else if (filtroEstadoInvitados === "salio") {
+            estadoCoincide = !!invitado.hora_salida;
+        }
+
+        return nombreCoincide && estadoCoincide;
+    });
+
+    if (resultados.length === 0) {
+        lista.innerHTML = `
+            <p style="color:#64748b; text-align:center;">
+                No se encontraron invitados.
+            </p>`;
+        return;
+    }
+
+    lista.innerHTML = resultados.map(invitado => {
+        const entrada = invitado.hora_ingreso
+            ? new Date(invitado.hora_ingreso).toLocaleString("es-CO")
+            : "Sin entrada";
+
+        const salida = invitado.hora_salida
+            ? new Date(invitado.hora_salida).toLocaleString("es-CO")
+            : "Sin salida";
+
+        const estado = !invitado.hora_ingreso
+            ? "Pendiente"
+            : !invitado.hora_salida
+                ? "Dentro"
+                : "Salió";
+
+        return `
+            <div style="padding:13px; margin-bottom:10px; border:1px solid #E2E8F0; border-radius:10px;">
+                <strong>${invitado.nombre}</strong>
+                <p style="margin:6px 0; font-size:13px;">Entrada: ${entrada}</p>
+                <p style="margin:6px 0; font-size:13px;">Salida: ${salida}</p>
+                <span style="font-size:12px; font-weight:700;">${estado}</span>
+            </div>`;
+    }).join("");
+}
+
+async function cargarPanelAsistencia() {
+    const actualizacion = document.getElementById("actualizacionAsistencia");
+
+    try {
+        const { data, error } = await supabaseClient
+            .from("invitados_evento")
+            .select("hora_ingreso, hora_salida")
+            .eq("evento_id", eventoActualId);
+
+        if (error) throw error;
+
+        const total = data.length;
+
+        const ingresados = data.filter(
+            invitado => invitado.hora_ingreso !== null
+        ).length;
+
+        const salidos = data.filter(
+            invitado => invitado.hora_salida !== null
+        ).length;
+
+        const dentro = data.filter(
+            invitado => invitado.hora_ingreso !== null &&
+                        invitado.hora_salida === null
+        ).length;
+
+        document.getElementById("totalInvitados").textContent = total;
+        document.getElementById("totalIngresos").textContent = ingresados;
+        document.getElementById("totalSalidas").textContent = salidos;
+        document.getElementById("totalDentro").textContent = dentro;
+
+        actualizacion.textContent = "Datos actualizados correctamente.";
+
+    } catch (error) {
+        console.error("Error cargando asistencia:", error);
+        actualizacion.textContent = "No se pudo cargar la asistencia.";
+    }
+}
+
+function actualizarEstadoEvento(estado) {
+    const indicador = document.getElementById("indicadorEstadoEvento");
+
+    if (estado === "proximo") {
+        indicador.textContent = "PRÓXIMO";
+        indicador.style.background = "#DBEAFE";
+        indicador.style.color = "#1D4ED8";
+
+    } else if (estado === "en_curso") {
+        indicador.textContent = "EN CURSO";
+        indicador.style.background = "#D1FAE5";
+        indicador.style.color = "#065F46";
+
+    } else if (estado === "finalizado") {
+        indicador.textContent = "FINALIZADO";
+        indicador.style.background = "#FEE2E2";
+        indicador.style.color = "#991B1B";
+    }
+}
+
+async function cambiarEstadoEvento(nuevoEstado) {
+    try {
+        const { error } = await supabaseClient
+            .from("eventos")
+            .update({ estado: nuevoEstado })
+            .eq("id", eventoActualId);
+
+        if (error) throw error;
+
+        actualizarEstadoEvento(nuevoEstado);
+
+        alert("Estado del evento actualizado correctamente.");
+
+    } catch (error) {
+        console.error("Error actualizando estado:", error);
+        alert("No se pudo actualizar el estado: " + error.message);
+    }
+}
+
+async function cargarEvento() {
+    const estado = document.getElementById("estadoEvento");
+
+    try {
+        // Comprobar que el administrador inició sesión
+        const { data: sesionData, error: sesionError } =
+            await supabaseClient.auth.getUser();
+
+        if (sesionError || !sesionData.user) {
+            window.location.href = "login.html";
+            return;
+        }
+
+        // Obtener el ID del evento desde el enlace
+        const parametros = new URLSearchParams(window.location.search);
+        const eventoId = parametros.get("evento");
+
+        if (!eventoId || !/^\d+$/.test(eventoId)) {
+            throw new Error("No se recibió un ID de evento válido.");
+        }
+
+        // Consultar solamente los eventos del administrador
+        const { data: evento, error } = await supabaseClient
+            .from("eventos")
+            .select("id,nombre,fecha,hora,lugar,estado")
+            .eq("id", eventoId)
+            .eq("propietario", sesionData.user.id)
+            .single();
+
+        if (error) throw error;
+        
+        eventoActualId = evento.id;
+        actualizarEstadoEvento(evento.estado);
+
+        await cargarPanelAsistencia();
+        await cargarHistorialAsistencia();
+
+        document.getElementById("nombreEvento").textContent =
+            evento.nombre;
+
+        document.getElementById("fechaEvento").textContent =
+            evento.fecha;
+
+        document.getElementById("horaEvento").textContent =
+            evento.hora || "No especificada";
+
+        document.getElementById("lugarEvento").textContent =
+            evento.lugar || "No especificado";
+
+        estado.textContent = "Evento cargado correctamente.";
+
+    } catch (error) {
+        console.error(error);
+        estado.textContent = error.message;
+        estado.style.background = "#FEE2E2";
+        estado.style.color = "#B91C1C";
+    }
+}
+
+async function iniciarEscaner() {
+    const resultado = document.getElementById("resultadoEscaner");
+
+    try {
+        if (!eventoActualId) {
+            throw new Error("Primero debes cargar un evento.");
+        }
+
+        if (lectorQR) return;
+
+        lectorQR = new Html5Qrcode("lectorQR");
+
+        await lectorQR.start(
+            { facingMode: "environment" },
+            {
+                fps: 10,
+                qrbox: { width: 250, height: 250 }
+            },
+            (codigo) => {
+                procesarCodigoQR(codigo);
+            },
+            () => {}
+        );
+
+        document.getElementById("btnIniciar").style.display = "none";
+        document.getElementById("btnDetener").style.display = "inline-block";
+
+        resultado.textContent = "Cámara activa. Escanea un código QR.";
+
+    } catch (error) {
+        console.error(error);
+        lectorQR = null;
+        resultado.textContent = "No se pudo iniciar la cámara: " + error.message;
+    }
+}
+
+async function detenerEscaner() {
+    if (lectorQR) {
+        await lectorQR.stop();
+        await lectorQR.clear();
+        lectorQR = null;
+    }
+
+    document.getElementById("btnIniciar").style.display = "inline-block";
+    document.getElementById("btnDetener").style.display = "none";
+    document.getElementById("resultadoEscaner").textContent =
+        "Lector detenido.";
+}
+
+async function procesarCodigoQR(codigo) {
+    const resultado = document.getElementById("resultadoEscaner");
+
+    if (procesandoQR) return;
+
+    // Evitar procesar repetidamente el mismo QR
+    if (
+        codigo === ultimoQR &&
+        Date.now() - ultimoTiempoQR < 3000
+    ) {
+        return;
+    }
+
+    procesandoQR = true;
+    ultimoQR = codigo;
+    ultimoTiempoQR = Date.now();
+
+    try {
+        // Validar que el QR tenga formato UUID
+        const uuidValido =
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+        if (!uuidValido.test(codigo.trim())) {
+            throw new Error("Este código QR no pertenece a una invitación válida.");
+        }
+
+        // Buscar al invitado dentro del evento actual
+        const { data: invitado, error } = await supabaseClient
+            .from("invitados_evento")
+            .select("id,nombre,hora_ingreso,hora_salida,asistio")
+            .eq("codigo_qr", codigo.trim())
+            .eq("evento_id", eventoActualId)
+            .maybeSingle();
+
+        if (error) throw error;
+
+        if (!invitado) {
+            throw new Error("Este QR no pertenece a un invitado de este evento.");
+        }
+
+        
+        // CONTROL DE ENTRADA Y SALIDA SEGÚN EL MODO SELECCIONADO
+        if (modoAcceso === "entrada") {
+
+            if (!invitado.hora_ingreso) {
+                const { error: errorEntrada } = await supabaseClient
+                    .from("invitados_evento")
+                    .update({
+                        hora_ingreso: new Date().toISOString(),
+                        asistio: true
+                    })
+                    .eq("id", invitado.id);
+
+                if (errorEntrada) throw errorEntrada;
+
+                await cargarPanelAsistencia();
+                await cargarHistorialAsistencia();
+
+                vibrar("entrada");
+
+                resultado.textContent =
+                    "✅ ENTRADA REGISTRADA — " + invitado.nombre;
+
+                resultado.style.background = "#DCFCE7";
+                resultado.style.color = "#166534";
+
+            } else {
+                vibrar("usado");
+
+                resultado.textContent =
+                    "⚠ ENTRADA YA REGISTRADA — " + invitado.nombre;
+
+                resultado.style.background = "#FEE2E2";
+                resultado.style.color = "#B91C1C";
+            }
+
+        } else {
+
+            if (!invitado.hora_ingreso) {
+                vibrar("usado");
+
+                resultado.textContent =
+                    "⚠ ESTE INVITADO NO HA REGISTRADO SU ENTRADA — " + invitado.nombre;
+
+                resultado.style.background = "#FEE2E2";
+                resultado.style.color = "#B91C1C";
+
+            } else if (!invitado.hora_salida) {
+                const { error: errorSalida } = await supabaseClient
+                    .from("invitados_evento")
+                    .update({
+                        hora_salida: new Date().toISOString()
+                    })
+                    .eq("id", invitado.id);
+
+                if (errorSalida) throw errorSalida;
+
+                await cargarPanelAsistencia();
+                await cargarHistorialAsistencia();
+                
+                vibrar("salida");
+
+                resultado.textContent =
+                    "↗ SALIDA REGISTRADA — " + invitado.nombre;
+
+                resultado.style.background = "#DBEAFE";
+                resultado.style.color = "#1E40AF";
+
+            } else {
+                vibrar("usado");
+
+                resultado.textContent =
+                    "⚠ SALIDA YA REGISTRADA — " + invitado.nombre;
+
+                resultado.style.background = "#FEE2E2";
+                resultado.style.color = "#B91C1C";
+            }
+        }
+
+
+    } catch (error) {
+        console.error(error);
+
+        resultado.textContent = "❌ " + error.message;
+        resultado.style.background = "#FEE2E2";
+        resultado.style.color = "#B91C1C";
+
+    } finally {
+        // Dar tiempo para retirar el QR antes de volver a leerlo
+        setTimeout(() => {
+            procesandoQR = false;
+        }, 3000);
+    }
+}
+
+cargarEvento();
+
+setInterval(() => {
+    if (eventoActualId) {
+        cargarPanelAsistencia();
+        cargarHistorialAsistencia();
+    }
+}, 10000);
+
+</script>
+
+</body>
+</html>

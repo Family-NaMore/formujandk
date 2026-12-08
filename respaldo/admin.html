@@ -1,0 +1,124 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="tituloPagina">Administración</title>
+    <link rel="stylesheet" href="styles.css">
+<style>
+    body {
+        visibility: hidden;
+    }
+</style>
+</head>
+<body>
+
+<header class="encabezado">
+    <div class="logo">Formu<span>JANDK</span></div>
+    <a href="index.html" class="boton-login">Ver página</a>
+</header>
+
+<main class="funciones">
+    <h2>Panel de administración</h2>
+    <p class="subtitulo">Gestiona todos tus formularios desde aquí.</p>
+
+    <div class="tarjetas">
+        <article class="tarjeta">
+            <div class="icono morado">＋</div>
+            <h3>Crear formulario</h3>
+            <p>Diseña un nuevo formulario personalizado.</p>
+            <button class="boton-principal" onclick="crearFormulario()">
+                Crear formulario
+            </button>
+        </article>
+
+        <article class="tarjeta">
+            <div class="icono azul">▤</div>
+            <h3>Mis formularios</h3>
+            <p>Consulta y administra tus formularios.</p>
+            <div id="listaFormularios">Todavía no hay formularios.</div>
+        </article>
+
+        <article class="tarjeta"
+    onclick="abrirTodasLasRespuestas()"
+    style="cursor:pointer;">
+
+    <div class="icono rosa">↗</div>
+    <h3>Respuestas</h3>
+    <p>Consulta las respuestas recibidas.</p>
+
+</article>
+    </div>
+<section class="funciones">
+    <h2>Herramientas QR</h2>
+    <p class="subtitulo">Genera y escanea códigos QR desde FormuJANDK.</p>
+
+    <div class="tarjetas">
+        <article class="tarjeta">
+            <div class="icono morado">▦</div>
+            <h3>Generar código QR</h3>
+            <p>Escribe un enlace o texto para crear tu código QR.</p>
+
+            <input
+                type="text"
+                id="qrTexto"
+                placeholder="Pega aquí un enlace o texto"
+                style="width:100%;padding:13px;margin:15px 0;border:1px solid #ddd;border-radius:10px;"
+            >
+
+            <button class="boton-principal" onclick="generarQR()">
+                Generar QR
+            </button>
+
+            <div id="qrResultado" style="margin-top:20px;"></div>
+        </article>
+
+        <article class="tarjeta">
+            <div class="icono azul">▣</div>
+            <h3>Escanear código QR</h3>
+            <p>Activa la cámara para leer un código QR.</p>
+
+            <button class="boton-principal" onclick="iniciarEscaner()">
+                Activar cámara
+            </button>
+
+            <button class="boton-principal" onclick="detenerEscaner()" style="margin-top:10px;">
+                Detener cámara
+            </button>
+
+            <div id="lectorQR" style="width:100%;margin-top:20px;"></div>
+            <p id="resultadoEscaner" style="margin-top:15px;word-break:break-word;"></p>
+        </article>
+    </div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script>
+(async function protegerAdministrador() {
+    try {
+        const { data, error } = await supabaseClient.auth.getSession();
+
+        if (error || !data.session) {
+            window.location.replace("login.html");
+            return;
+        }
+
+        document.body.style.visibility = "visible";
+
+    } catch (error) {
+        window.location.replace("login.html");
+    }
+})();
+</script>
+
+<script src="app.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
