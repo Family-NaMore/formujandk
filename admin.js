@@ -186,14 +186,23 @@ async function cargarMisEventos() {
                     );
                 }
             };
+            const botonHistorial = document.createElement("button");
+botonHistorial.textContent = "📋 Historial de asistencia";
 
+botonHistorial.style.cssText =
+    "display:inline-block;margin:12px 0 0 10px;padding:11px 18px;background:#153d68;color:white;border:none;border-radius:9px;font-weight:600;cursor:pointer;";
+
+botonHistorial.onclick = () => {
+    mostrarHistorialAsistencia(evento.id);
+};
             tarjeta.append(
                 titulo,
                 tipo,
                 fecha,
                 lugar,
                 botonInvitados,
-                botonCompartir
+                botonCompartir,
+                botonHistorial
             );
 
             contenedor.appendChild(tarjeta);
@@ -2279,4 +2288,163 @@ async function abrirTodasLasRespuestas() {
     `;
 
     await cargarRespuestas();
+}
+
+async function mostrarHistorialAsistencia(eventoId) {
+    const contenedor = document.getElementById("contenidoPrincipal");
+
+    if (!contenedor) return;
+
+    contenedor.innerHTML = `
+        <div class="tarjeta">
+            <button onclick="inicializarEventos()"
+                style="padding:10px 16px;background:#64748b;color:white;border:0;border-radius:8px;cursor:pointer;">
+                ← Volver a eventos
+            </button>
+
+            <h2>📋 Historial de asistencia</h2>
+            <p>Consulta las entradas y salidas registradas para este evento.</p>
+
+            <div id="filtrosHistorial" style="display:flex;gap:10px;flex-wrap:wrap;margin:20px 0;">
+                <input id="buscarInvitadoHistorial"
+                    type="text"
+                    placeholder="Buscar invitado..."
+                    oninput="filtrarHistorialAsistencia()">
+
+                <select id="tipoHistorial" onchange="filtrarHistorialAsistencia()">
+                    <option value="">Todos los movimientos</option>
+                    <option value="entrada">Entradas</option>
+                    <option value="salida">Salidas</option>
+                </select>
+
+                <button onclick="exportarHistorialAsistencia()">
+                    Descargar Excel
+                </button>
+            </div>
+
+            <div id="tablaHistorialAsistencia">
+                Cargando historial...
+            </div>
+        </div>
+    `;
+
+    const { data, error } = await supabaseClient
+        .from("movimientos_asistencia")
+        .select(`
+            id,
+            tipo,
+            registrado_en,
+            invitados_evento(nombre)
+        `)
+        .eq("evento_id", eventoId)
+        .order("registrado_en", { ascending: false });
+
+    if (error) {
+        console.error(error);
+        document.getElementById("tablaHistorialAsistencia").textContent =
+            "No se pudo cargar el historial: " + error.message;
+        return;
+    }
+
+    window.historialAsistenciaDatos = data.map(m => ({
+        invitado: m.invitados_evento?.nombre || "Sin nombre",
+        movimiento: m.tipo,
+        fecha: new Date(m.registrado_en).toLocaleString("es-CO", {
+            timeZone: "America/Bogota"
+        })
+    }));
+
+    filtrarHistorialAsistencia();
+}
+
+function filtrarHistorialAsistencia() {
+    const busqueda = document
+        .getElementById("buscarInvitadoHistorial")
+        .value.toLowerCase()
+        .trim();
+
+    const tipo = document.getElementById("tipoHistorial").value;
+
+    const datos = window.historialAsistenciaDatos || [];
+
+    const filtrados = datos.filter(m => {
+        const coincideNombre = m.invitado.toLowerCase().includes(busqueda);
+        const coincideTipo = !tipo || m.movimiento === tipo;
+
+        return coincideNombre && coincideTipo;
+    });
+
+    const tabla = document.getElementById("tablaHistorialAsistencia");
+
+    if (!filtrados.length) {
+        tabla.innerHTML = "<p>No se encontraron movimientos.</p>";
+        return;
+    }
+
+    tabla.innerHTML = `
+        <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                    <tr>
+                        <th style="padding:12px;text-align:left;">Invitado</th>
+                        <th style="padding:12px;text-align:left;">Movimiento</th>
+                        <th style="padding:12px;text-align:left;">Fecha y hora</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${filtrados.map(m => `
+                        <tr>
+                            <td style="padding:12px;border-top:1px solid #ddd;">
+                                ${m.invitado}
+                            </td>
+                            <td style="padding:12px;border-top:1px solid #ddd;">
+                                ${m.movimiento === "entrada" ? "Entrada" : "Salida"}
+                            </td>
+                            <td style="padding:12px;border-top:1px solid #ddd;">
+                                ${m.fecha}
+                            </td>
+                        </tr>
+                    `).join("")}
+                </tbody>
+            </table>
+        </div>
+        <p>Total de movimientos: ${filtrados.length}</p>
+    `;
+}
+
+function exportarHistorialAsistencia() {
+    const datos = window.historialAsistenciaDatos || [];
+
+    if (!datos.length) {
+        alert("No hay movimientos para exportar.");
+        return;
+    }
+
+    const encabezados = ["Invitado", "Movimiento", "Fecha y hora"];
+
+    const filas = datos.map(m => [
+        m.invitado,
+        m.movimiento === "entrada" ? "Entrada" : "Salida",
+        m.fecha
+    ]);
+
+    const contenido = [encabezados, ...filas]
+        .map(fila => fila.map(valor =>
+            `"${String(valor).replace(/"/g, '""')}"`
+        ).join(";"))
+        .join("\n");
+
+    const archivo = new Blob(
+        ["\uFEFF" + contenido],
+        { type: "text/csv;charset=utf-8;" }
+    );
+
+    const enlace = document.createElement("a");
+    const url = URL.createObjectURL(archivo);
+
+    enlace.href = url;
+    enlace.download = "Historial_Asistencia_FormuJANDK.csv";
+    enlace.click();
+
+    URL.revokeObjectURL(url);
 }
