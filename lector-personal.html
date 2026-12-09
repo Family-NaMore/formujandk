@@ -312,8 +312,14 @@ async function procesarCodigoQR(qr) {
         if (navigator.vibrate) navigator.vibrate(150);
 
     } catch (error) {
-        mostrarResultado(error.message);
-    } finally {
+    mostrarResultado(error.message);
+
+    if (error.message.includes("ya tiene registrada su entrada")) {
+        if (navigator.vibrate) {
+            navigator.vibrate([150, 100, 150]);
+        }
+    }
+} finally {
         setTimeout(() => {
             procesandoQR = false;
         }, 1500);
