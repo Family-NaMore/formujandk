@@ -192,7 +192,9 @@ async function llamarFuncion(datos) {
 
         try {
             const respuesta = await error.context.json();
-            mensaje = respuesta.error || mensaje;
+            mensaje = respuesta.detalle
+    ? `${respuesta.error || "Error"}: ${respuesta.detalle}`
+    : (respuesta.error || mensaje);
         } catch (_) {}
 
         throw new Error(mensaje);
