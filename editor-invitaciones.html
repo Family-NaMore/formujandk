@@ -65,7 +65,23 @@ button{
 
 <body>
 
-<header>
+    <div style="max-width:1000px;margin:20px auto 0;padding:0 20px;">
+    <a href="admin.html"
+       onclick="sessionStorage.setItem('seccionAdmin','eventos')"
+       style="
+           display:inline-block;
+           padding:11px 18px;
+           background:#153D68;
+           color:white;
+           text-decoration:none;
+           border-radius:9px;
+           font-weight:600;
+       ">
+        ← Volver a Gestión de eventos
+    </a>
+</div>
+
+    <header>
     <h1>Editor de invitaciones</h1>
     <div>FormuJANDK · Personaliza el formulario de cada evento</div>
 </header>
@@ -86,26 +102,17 @@ button{
 
 
 <section class="tarjeta">
-    <h2>Datos personales del invitado</h2>
-    <p class="nota">Elige qué información deseas solicitar en cada evento.</p>
+    <h2>📝 Preguntas personalizadas</h2>
+    <p class="nota">
+        Configura las preguntas que deberán responder tus invitados
+        al registrarse en el evento.
+    </p>
 
-    <label>
-        <input type="checkbox" id="campoNombre" checked disabled
-        style="width:auto">
-        Nombre completo (obligatorio)
-    </label>
+    <div id="listaPreguntas"></div>
 
-    <label>
-        <input type="checkbox" id="campoTelefono" checked
-        style="width:auto">
-        Solicitar teléfono
-    </label>
-
-    <label>
-        <input type="checkbox" id="campoCorreo" checked
-        style="width:auto">
-        Solicitar correo electrónico
-    </label>
+    <button class="agregar" onclick="agregarPregunta()">
+        + Agregar pregunta
+    </button>
 </section>
 
 
