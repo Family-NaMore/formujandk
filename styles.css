@@ -193,3 +193,18 @@ footer {
         padding: 20px 5%;
     }
 }
+
+/* Efecto uniforme para todos los botones */
+button {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.15);
+}
+
+button:active {
+    transform: translateY(0);
+    box-shadow: none;
+}

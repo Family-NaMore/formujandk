@@ -140,24 +140,12 @@
                 📋 Formularios
             </button>
 
-            <button onclick="mostrarSeccion('herramientas', this)">
-               🛠️ Herramientas
-            </button>
-            
-            <button onclick="mostrarSeccion('respuestas', this)">
-                📊 Respuestas
-            </button>
-
             <button onclick="mostrarSeccion('eventos', this)">
                 📅 Eventos
             </button>
 
             <button onclick="mostrarSeccion('invitaciones', this)">
                 🎟️ Invitaciones
-            </button>
-
-            <button onclick="mostrarSeccion('invitados', this)">
-                👥 Invitados
             </button>
 
             <button onclick="mostrarSeccion('asistencia', this)">
@@ -215,6 +203,10 @@
 
 <script>
 function mostrarSeccion(seccion, boton) {
+    if (seccion === "inicio" && sessionStorage.getItem("seccionAdmin")) {
+    seccion = sessionStorage.getItem("seccionAdmin");
+    sessionStorage.removeItem("seccionAdmin");
+}
     const contenido = document.getElementById("contenidoPrincipal");
     const titulo = document.getElementById("tituloSeccion");
 
@@ -237,34 +229,7 @@ function mostrarSeccion(seccion, boton) {
             titulo: "Mis formularios",
             contenido: `<div id="listaFormularios">Cargando formularios...</div>`
         },
-        
-        herramientas: {
-    titulo: "Herramientas",
-    contenido: `
-        <div class="tarjeta">
-            <h2>Generador de códigos QR</h2>
-            <p>Escribe un enlace o texto para crear tu código QR.</p>
 
-            <input
-                type="text"
-                id="qrTexto"
-                placeholder="Pega aquí el enlace o texto"
-                style="width:100%; padding:12px; margin:12px 0;"
-            >
-
-            <button class="boton-principal" onclick="generarQR()">
-                Generar QR
-            </button>
-
-            <div id="qrResultado" style="margin-top:20px;"></div>
-        </div>
-    `
-},
-        
-        respuestas: {
-            titulo: "Respuestas",
-            contenido: `<div id="listaRespuestas"></div><div id="estadisticasRespuestas"></div>`
-        },
         eventos: {
     titulo: "Gestión de eventos",
     contenido: `
@@ -274,46 +239,58 @@ function mostrarSeccion(seccion, boton) {
             <form id="formularioEvento">
                 <div class="formulario">
                     <div class="campo">
-                        <label for="nombre">Nombre del evento *</label>
-                        <input id="nombre" type="text" required placeholder="Ej. Boda Jhon y Kateryn">
-                    </div>
+                        <label for="nombre" style="display:block;font-size:19px;font-weight:700;color:#153D68;margin-bottom:12px;">Nombre del evento *</label>
+                        
+<input id="nombre" type="text" required placeholder="Ej. Boda Jhon y Kateryn"
+    style="width:100%;box-sizing:border-box;padding:16px;font-size:18px;border:1px solid #CBD5E1;border-radius:10px;">
 
-                    <div class="campo">
-                        <label for="tipo">Tipo de evento *</label>
-                        <select id="tipo" required>
-                            <option value="">Seleccionar</option>
-                            <option value="Social">Social</option>
-                            <option value="Empresarial">Empresarial</option>
-                        </select>
-                    </div>
+</div>
 
-                    <div class="campo">
-                        <label for="fecha">Fecha *</label>
-                        <input id="fecha" type="date" required>
-                    </div>
+<div class="campo">
+    <label for="tipo" style="display:block;font-size:19px;font-weight:700;color:#153D68;margin-bottom:12px;">Tipo de evento *</label>
+    <select id="tipo" required
+        style="width:100%;box-sizing:border-box;padding:16px;font-size:18px;border:1px solid #CBD5E1;border-radius:10px;">
+        <option value="">Seleccionar</option>
+        <option value="Social">Social</option>
+        <option value="Empresarial">Empresarial</option>
+    </select>
+</div>
 
-                    <div class="campo">
-                        <label for="hora">Hora</label>
-                        <input id="hora" type="time">
-                    </div>
+<div class="campo">
+    <label for="fecha" style="display:block;font-size:19px;font-weight:700;color:#153D68;margin-bottom:12px;">Fecha *</label>
+    <input id="fecha" type="date" required
+        style="width:100%;box-sizing:border-box;padding:16px;font-size:18px;border:1px solid #CBD5E1;border-radius:10px;">
+</div>
 
-                    <div class="campo completo">
-                        <label for="lugar">Lugar</label>
-                        <input id="lugar" type="text" placeholder="Dirección o nombre del lugar">
-                    </div>
+<div class="campo">
+    <label for="hora" style="display:block;font-size:19px;font-weight:700;color:#153D68;margin-bottom:12px;">Hora</label>
+    <input id="hora" type="time"
+        style="width:100%;box-sizing:border-box;padding:16px;font-size:18px;border:1px solid #CBD5E1;border-radius:10px;">
+</div>
 
-                    <div class="campo completo">
-                        <label for="descripcion">Descripción</label>
-                        <textarea id="descripcion" placeholder="Información sobre el evento"></textarea>
-                    </div>
-                </div>
+<div class="campo completo">
+    <label for="lugar" style="display:block;font-size:19px;font-weight:700;color:#153D68;margin-bottom:12px;">Lugar</label>
+    <input id="lugar" type="text" placeholder="Dirección o nombre del lugar"
+        style="width:100%;box-sizing:border-box;padding:16px;font-size:18px;border:1px solid #CBD5E1;border-radius:10px;">
+</div>
 
-                <div style="margin-top:20px;">
-                    <button id="btnCrear" type="submit">Crear evento</button>
-                </div>
+<div class="campo completo">
+    <label for="descripcion" style="display:block;font-size:19px;font-weight:700;color:#153D68;margin-bottom:12px;">Descripción</label>
+    <textarea id="descripcion" placeholder="Información sobre el evento"
+        style="width:100%;box-sizing:border-box;min-height:130px;padding:16px;font-size:18px;border:1px solid #CBD5E1;border-radius:10px;"></textarea>
+</div>
+</div>
 
-                <div id="mensaje" role="status"></div>
-            </form>
+<div style="margin-top:20px;">
+    <button id="btnCrear" type="submit"
+        style="padding:15px 28px;font-size:17px;font-weight:600;border:0;border-radius:10px;background:#2563EB;color:white;cursor:pointer;">
+        Crear evento
+    </button>
+</div>
+
+<div id="mensaje" role="status"></div>
+</form>
+
         </div>
 
         <div class="tarjeta" id="seccionMisEventos">
@@ -335,10 +312,7 @@ function mostrarSeccion(seccion, boton) {
         </div>
     `
 },
-        invitados: {
-            titulo: "Gestión de invitados",
-            contenido: `<p>En este espacio integraremos la administración de invitados.</p>`
-        },
+        
         asistencia: {
             titulo: "Control de asistencia",
             contenido: `<p>En este espacio integraremos el lector QR y el registro de entradas y salidas.</p>`
@@ -363,24 +337,32 @@ function mostrarSeccion(seccion, boton) {
     if (seccion === "invitaciones" && typeof inicializarInvitaciones === "function") {
     inicializarInvitaciones();
     }
-     
-    if (seccion === "invitados" && typeof inicializarGestionInvitados === "function") {
-    inicializarGestionInvitados();
-    }
     
     if (seccion === "asistencia" && typeof inicializarControlAsistencia === "function") {
     inicializarControlAsistencia();
    }
 
-    if (seccion === "respuestas" && typeof abrirTodasLasRespuestas === "function") {
-        abrirTodasLasRespuestas();
-    }
+
 }
 </script>
 
 
 <script src="app.js"></script>
 <script src="admin.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const seccionGuardada = sessionStorage.getItem("seccionAdmin");
 
+    if (seccionGuardada) {
+        sessionStorage.removeItem("seccionAdmin");
+
+        const botonEventos = document.querySelector(
+            '.menu-opciones button[onclick*="eventos"]'
+        );
+
+        mostrarSeccion(seccionGuardada, botonEventos);
+    }
+});
+</script>
 </body>
 </html>

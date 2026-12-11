@@ -114,11 +114,12 @@
 }
 
 .botones-estado-evento button {
-    padding: 16px 26px;
-    min-width: 170px;
+    padding: 12px 20px;
+    min-width: 160px;
+    min-height: 48px;
     border: none;
-    border-radius: 11px;
-    font-size: 17px;
+    border-radius: 10px;
+    font-size: 16px;
     font-weight: 700;
     color: white;
     cursor: pointer;
@@ -196,6 +197,9 @@
     <a class="volver" href="admin.html" onclick="sessionStorage.setItem('seccionAdmin', 'eventos')">
     ← Volver a eventos
 </a>
+    <a class="volver" href="admin.html" onclick="sessionStorage.setItem('seccionAdmin', 'eventos')">
+    ← Volver a eventos
+</a>
 </header>
 
 <main>
@@ -236,18 +240,23 @@
     <section class="tarjeta">
         
 <div class="tarjeta" id="panelAsistencia">
-    <div class="botones-estado-evento"></div>
-    <button onclick="cambiarEstadoEvento('proximo')">
-        Próximo
-    </button>
 
-    <button onclick="cambiarEstadoEvento('en_curso')">
-        Iniciar evento
-    </button>
+    <div class="botones-estado-evento">
 
-    <button onclick="cambiarEstadoEvento('finalizado')">
-        Finalizar evento
-    </button>
+        <button onclick="cambiarEstadoEvento('proximo')">
+            Próximo
+        </button>
+
+        <button onclick="cambiarEstadoEvento('en_curso')">
+            Iniciar evento
+        </button>
+
+        <button onclick="cambiarEstadoEvento('finalizado')">
+            Finalizar evento
+        </button>
+
+    </div>
+
 </div>
     
     <h2>Panel de asistencia</h2>
@@ -313,6 +322,7 @@
     style="width:100%; padding:13px; border:1px solid #CBD5E1; border-radius:9px; margin:12px 0;"
 >
 
+<div class="filtros-invitados">
 <div class="filtros-invitados">
     <button onclick="filtrarPorEstado('todos')">Todos</button>
     <button onclick="filtrarPorEstado('pendiente')">Pendientes</button>
