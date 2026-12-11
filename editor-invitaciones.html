@@ -215,9 +215,6 @@ async function iniciarEditor(){
             correo: true
         };
 
-        document.getElementById("campoNombre").checked = true;
-        document.getElementById("campoTelefono").checked = campos.telefono;
-        document.getElementById("campoCorreo").checked = campos.correo;
 
         // Cargar los datos guardados del boleto VIP
         const boleto = configuracion.boleto || {};
@@ -240,6 +237,30 @@ async function iniciarEditor(){
         preguntas = Array.isArray(configuracion.preguntas)
             ? configuracion.preguntas
             : [];
+
+// Buscar y conservar una sola pregunta de nombre
+const preguntaNombreExistente = preguntas.find(p =>
+    /nombre completo|nombre del invitado|nombre y apellido/i.test(p.texto || "")
+);
+
+preguntas = preguntas.filter(p =>
+    !/nombre completo|nombre del invitado|nombre y apellido/i.test(p.texto || "")
+);
+
+const preguntaNombre = preguntaNombreExistente || {
+    id: crypto.randomUUID(),
+    texto: "Nombre completo",
+    tipo: "texto",
+    obligatoria: true,
+    opciones: []
+};
+
+preguntaNombre.texto = "Nombre completo";
+preguntaNombre.tipo = "texto";
+preguntaNombre.obligatoria = true;
+preguntaNombre.opciones = [];
+
+preguntas.unshift(preguntaNombre);
 
         mostrarPreguntas();
 
@@ -286,6 +307,10 @@ function mostrarPreguntas(){
         const texto = document.createElement("input");
         texto.value = pregunta.texto || "";
         texto.placeholder = "Escribe tu pregunta";
+        if(indice === 0){
+        texto.value = "Nombre completo";
+        texto.disabled = true;
+}
         texto.addEventListener("input",()=>{
             pregunta.texto = texto.value;
         });
@@ -316,6 +341,10 @@ function mostrarPreguntas(){
         });
 
         tipo.value = pregunta.tipo || "texto";
+        if(indice === 0){
+        tipo.disabled = true;
+        }
+
 
         tipo.addEventListener("change",()=>{
             pregunta.tipo = tipo.value;
@@ -329,6 +358,10 @@ function mostrarPreguntas(){
         const obligatorio = document.createElement("input");
         obligatorio.type = "checkbox";
         obligatorio.checked = !!pregunta.obligatoria;
+        if(indice === 0){
+        obligatorio.checked = true;
+        obligatorio.disabled = true;
+        }
         obligatorio.style.width = "auto";
         obligatorio.addEventListener("change",()=>{
             pregunta.obligatoria = obligatorio.checked;
@@ -356,16 +389,23 @@ function mostrarPreguntas(){
             tarjeta.appendChild(opcionesLabel);
         }
 
-        const eliminar = document.createElement("button");
-        eliminar.className = "eliminar";
-        eliminar.textContent = "Eliminar pregunta";
+        if(indice !== 0){
+    const eliminar = document.createElement("button");
+    eliminar.className = "eliminar";
+    eliminar.textContent = "Eliminar pregunta";
 
-        eliminar.addEventListener("click",()=>{
-            preguntas.splice(indice,1);
-            mostrarPreguntas();
-        });
+    eliminar.addEventListener("click",()=>{
+        preguntas.splice(indice,1);
+        mostrarPreguntas();
+    });
 
-        tarjeta.appendChild(eliminar);
+    tarjeta.appendChild(eliminar);
+}else{
+    const nota = document.createElement("p");
+    nota.textContent = "🔒 Pregunta obligatoria del sistema. No se puede modificar ni eliminar.";
+    nota.style.color = "#15803D";
+    tarjeta.appendChild(nota);
+}
         contenedor.appendChild(tarjeta);
     });
 }
@@ -394,14 +434,38 @@ async function guardarFormulario(){
             throw new Error("Agrega las opciones de las preguntas correspondientes.");
         }
 
+        // Garantizar una sola pregunta de nombre, siempre primera y obligatoria
+const preguntaNombreExistente = preguntas.find(p =>
+    /nombre completo|nombre del invitado|nombre y apellido/i.test(p.texto || "")
+);
+
+preguntas = preguntas.filter(p =>
+    !/nombre completo|nombre del invitado|nombre y apellido/i.test(p.texto || "")
+);
+
+const preguntaNombre = preguntaNombreExistente || {
+    id: crypto.randomUUID(),
+    texto: "Nombre completo",
+    tipo: "texto",
+    obligatoria: true,
+    opciones: []
+};
+
+preguntaNombre.texto = "Nombre completo";
+preguntaNombre.tipo = "texto";
+preguntaNombre.obligatoria = true;
+preguntaNombre.opciones = [];
+
+preguntas.unshift(preguntaNombre);
+        
         const configuracion = {
             titulo: document.getElementById("tituloFormulario").value.trim(),
             descripcion: document.getElementById("descripcionFormulario").value.trim(),
 
             campos_personales: {
                 nombre: true,
-                telefono: document.getElementById("campoTelefono").checked,
-                correo: document.getElementById("campoCorreo").checked
+                telefono: false,
+                correo: false
             },
 
             boleto: {

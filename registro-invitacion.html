@@ -24,6 +24,26 @@ header{
     padding:35px 20px;
     text-align:center;
 }
+#descripcionEvento{
+    max-width:600px;
+    margin:12px auto;
+    font-size:17px;
+    line-height:1.6;
+    color:#F3E8FF;
+}
+
+#fechaEvento,
+#horaEvento,
+#lugarEvento{
+    display:inline-block;
+    margin:8px 5px 0;
+    padding:9px 14px;
+    border:1px solid rgba(255,255,255,0.35);
+    border-radius:20px;
+    background:rgba(255,255,255,0.12);
+    color:white;
+    font-size:14px;
+}
 main{max-width:650px;margin:30px auto;padding:0 16px}
 .tarjeta{
     background:white;
@@ -217,6 +237,10 @@ button:disabled{opacity:.6}
 
 <header>
     <h1 id="tituloEvento">Tu invitación</h1>
+    <p id="descripcionEvento"></p>
+    <p id="fechaEvento"></p>
+    <p id="horaEvento"></p>
+    <p id="lugarEvento"></p>
     <p>Confirma tu asistencia</p>
 </header>
 
@@ -325,15 +349,37 @@ async function cargarFormulario(){
         );
 
         if(error) throw error;
+        console.log("RESPUESTA COMPLETA:", data);
         if(!data || !data.correcto){
             throw new Error(data?.error || "No se pudo cargar el evento.");
         }
 
         eventoActual = data.evento;
+        console.log("RESPUESTA COMPLETA:", data);
+        console.log("EVENTO:", data.evento);
+        console.log("CONFIGURACIÓN:", data.configuracion);
+        console.log("DATOS DEL EVENTO:", eventoActual);
+        console.log("CONFIGURACIÓN DEL FORMULARIO:", data.configuracion);
         configuracion = data.configuracion || {};
 
         document.getElementById("tituloEvento").textContent = eventoActual.nombre;
+        document.getElementById("descripcionEvento").textContent =
+    eventoActual.descripcion || "";
 
+document.getElementById("fechaEvento").textContent =
+    eventoActual.fecha
+        ? "Fecha: " + new Date(eventoActual.fecha + "T00:00:00").toLocaleDateString("es-CO", {
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        })
+        : "";
+
+document.getElementById("horaEvento").textContent =
+    eventoActual.hora ? "Hora: " + eventoActual.hora : "";
+
+document.getElementById("lugarEvento").textContent =
+    eventoActual.lugar ? "Lugar: " + eventoActual.lugar : "";
         document.getElementById("tituloFormulario").textContent =
             configuracion.titulo || "Registro de invitados";
 
@@ -349,8 +395,6 @@ async function cargarFormulario(){
         const contenedor = document.getElementById("camposPersonales");
         contenedor.innerHTML = "";
 
-        crearCampo(contenedor,"nombre","Nombre completo","text",true);
-
         if(personales.telefono){
             crearCampo(contenedor,"telefono","Teléfono","tel",false);
         }
@@ -358,7 +402,6 @@ async function cargarFormulario(){
         if(personales.correo){
             crearCampo(contenedor,"correo","Correo electrónico","email",false);
         }
-
         mostrarPreguntas();
 
     }catch(error){
@@ -368,13 +411,30 @@ async function cargarFormulario(){
         document.getElementById("btnRegistrar").disabled = true;
     }
 }
+function obtenerPreguntasUnicas(){
+    const lista = Array.isArray(configuracion.preguntas)
+        ? configuracion.preguntas
+        : [];
 
+    const esNombre = pregunta =>
+        /nombre completo|nombre del invitado|nombre y apellido/i
+        .test(pregunta.texto || "");
+
+    const preguntaNombre = lista.find(esNombre);
+
+    if(!preguntaNombre) return lista;
+
+    return [
+        preguntaNombre,
+        ...lista.filter(p => !esNombre(p))
+    ];
+}
 
 function mostrarPreguntas(){
     const contenedor = document.getElementById("preguntasPersonalizadas");
     contenedor.replaceChildren();
 
-    (configuracion.preguntas || []).forEach((pregunta,indice)=>{
+    obtenerPreguntasUnicas().forEach((pregunta,indice)=>{
         const etiqueta = document.createElement("label");
         etiqueta.textContent = pregunta.texto;
 
@@ -428,20 +488,28 @@ document.getElementById("formularioRegistro")
         boton.disabled = true;
         mensaje.textContent = "Registrando tu invitación...";
 
-        const respuestas = (configuracion.preguntas || []).map((pregunta, indice)=>({
-            preguntaId: pregunta.id,
-            pregunta: pregunta.texto,
-            valor: document.getElementById("pregunta_" + indice)?.value || ""
-        }));
+        const preguntas = obtenerPreguntasUnicas();
 
-        const registro = {
-            accion: "registrar",
-            evento_id: Number(eventoId),
-            nombre: document.getElementById("nombre").value.trim(),
-            telefono: document.getElementById("telefono")?.value.trim() || "",
-            correo: document.getElementById("correo")?.value.trim() || "",
-            respuestas_personalizadas: respuestas
-        };
+const respuestas = preguntas.map((pregunta, indice)=>({
+    preguntaId: pregunta.id,
+    pregunta: pregunta.texto,
+    valor: document.getElementById("pregunta_" + indice)?.value.trim() || ""
+}));
+
+const nombreDelFormulario = respuestas[0]?.valor || "";
+
+if(!nombreDelFormulario){
+    throw new Error("Debes escribir tu nombre completo.");
+}
+
+const registro = {
+    accion: "registrar",
+    evento_id: Number(eventoId),
+    nombre: nombreDelFormulario,
+    telefono: document.getElementById("telefono")?.value.trim() || "",
+    correo: document.getElementById("correo")?.value.trim() || "",
+    respuestas_personalizadas: respuestas
+};
 
         const {data, error} = await supabaseClient.functions.invoke(
             "registrar-invitacion",
