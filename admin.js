@@ -468,28 +468,8 @@ function abrirGestionInvitados(idEvento) {
 }
 
 function abrirControlAsistencia(idEvento) {
-    const contenedor = document.getElementById("contenidoPrincipal");
-
-    if (!contenedor) return;
-
-    contenedor.innerHTML = `
-        <div class="tarjeta">
-            <button
-                onclick="inicializarEventos()"
-                style="padding:10px 16px;background:#64748b;color:white;border:0;border-radius:8px;cursor:pointer;">
-                ← Volver a eventos
-            </button>
-
-            <h2>📷 Control de asistencia</h2>
-
-            <iframe
-                src="invitados.html?evento=${encodeURIComponent(idEvento)}"
-                title="Control de asistencia"
-                allow="camera; microphone"
-                style="width:100%;height:1100px;border:0;border-radius:12px;margin-top:15px;">
-            </iframe>
-        </div>
-    `;
+    window.location.href =
+        `invitados.html?evento=${encodeURIComponent(idEvento)}`;
 }
 
 async function inicializarControlAsistencia() {

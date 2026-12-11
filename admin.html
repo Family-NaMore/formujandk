@@ -155,7 +155,6 @@
 
         <div class="barra-superior">
             <h1 id="tituloSeccion">Panel de administración</h1>
-            <a href="index.html" class="boton-login">Ver página</a>
         </div>
 
         <section class="contenido-principal" id="contenidoPrincipal">
@@ -352,11 +351,11 @@ document.addEventListener("DOMContentLoaded", function () {
     if (seccionGuardada) {
         sessionStorage.removeItem("seccionAdmin");
 
-        const botonEventos = document.querySelector(
-            '.menu-opciones button[onclick*="eventos"]'
-        );
+        const botonSeccion = document.querySelector(
+    `.menu-opciones button[onclick*="${seccionGuardada}"]`
+);
 
-        mostrarSeccion(seccionGuardada, botonEventos);
+mostrarSeccion(seccionGuardada, botonSeccion);
     }
 });
 </script>
