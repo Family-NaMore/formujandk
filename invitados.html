@@ -105,6 +105,83 @@
             margin-top: 15px;
         }
 
+        
+.botones-estado-evento {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 25px;
+}
+
+.botones-estado-evento button {
+    padding: 16px 26px;
+    min-width: 170px;
+    border: none;
+    border-radius: 11px;
+    font-size: 17px;
+    font-weight: 700;
+    color: white;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.botones-estado-evento button:nth-child(1) {
+    background: #2563EB;
+}
+
+.botones-estado-evento button:nth-child(2) {
+    background: #15803D;
+}
+
+.botones-estado-evento button:nth-child(3) {
+    background: #DC2626;
+}
+
+.botones-estado-evento button:hover {
+    transform: translateY(-2px);
+    filter: brightness(0.92);
+}
+
+        .filtros-invitados {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 15px 0 25px;
+}
+
+.filtros-invitados button {
+    padding: 15px 25px;
+    min-width: 140px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    color: white;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.filtros-invitados button:nth-child(1) {
+    background: #2563EB;
+}
+
+.filtros-invitados button:nth-child(2) {
+    background: #D97706;
+}
+
+.filtros-invitados button:nth-child(3) {
+    background: #15803D;
+}
+
+.filtros-invitados button:nth-child(4) {
+    background: #DC2626;
+}
+
+.filtros-invitados button:hover {
+    transform: translateY(-2px);
+    filter: brightness(0.9);
+}
+
         @media(max-width:650px) {
             .datos-evento { grid-template-columns: 1fr; }
             .tarjeta { padding: 18px; }
@@ -116,7 +193,9 @@
 
 <header>
     <div class="logo">Formu<span>JANDK</span></div>
-    <a class="volver" href="eventos.html">← Volver a eventos</a>
+    <a class="volver" href="admin.html" onclick="sessionStorage.setItem('seccionAdmin', 'eventos')">
+    ← Volver a eventos
+</a>
 </header>
 
 <main>
@@ -157,12 +236,7 @@
     <section class="tarjeta">
         
 <div class="tarjeta" id="panelAsistencia">
-    <div style="
-    display:flex;
-    flex-wrap:wrap;
-    gap:8px;
-    margin-bottom:20px;
-">
+    <div class="botones-estado-evento"></div>
     <button onclick="cambiarEstadoEvento('proximo')">
         Próximo
     </button>
@@ -239,13 +313,12 @@
     style="width:100%; padding:13px; border:1px solid #CBD5E1; border-radius:9px; margin:12px 0;"
 >
 
-<div style="display:flex; flex-wrap:wrap; gap:8px; margin:10px 0;">
+<div class="filtros-invitados">
     <button onclick="filtrarPorEstado('todos')">Todos</button>
     <button onclick="filtrarPorEstado('pendiente')">Pendientes</button>
     <button onclick="filtrarPorEstado('dentro')">Dentro</button>
     <button onclick="filtrarPorEstado('salio')">Salieron</button>
 </div>
-
 <div id="listaHistorialAsistencia" style="margin-top:15px;">
     <p style="color:#64748b; text-align:center;">
         Escribe un nombre para consultar invitados.
