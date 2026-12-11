@@ -660,6 +660,7 @@ function actualizarEstadoEvento(estado) {
     }
 }
 
+
 async function cambiarEstadoEvento(nuevoEstado) {
     try {
         const { error } = await supabaseClient
@@ -671,6 +672,11 @@ async function cambiarEstadoEvento(nuevoEstado) {
 
         actualizarEstadoEvento(nuevoEstado);
 
+        // Detener el lector si el evento se finaliza
+        if (nuevoEstado === "finalizado" && lectorQR) {
+            await detenerEscaner();
+        }
+
         alert("Estado del evento actualizado correctamente.");
 
     } catch (error) {
@@ -678,6 +684,7 @@ async function cambiarEstadoEvento(nuevoEstado) {
         alert("No se pudo actualizar el estado: " + error.message);
     }
 }
+
 
 async function cargarEvento() {
     const estado = document.getElementById("estadoEvento");
@@ -965,12 +972,36 @@ async function procesarCodigoQR(codigo) {
 
 cargarEvento();
 
-setInterval(() => {
+
+setInterval(async () => {
     if (eventoActualId) {
-        cargarPanelAsistencia();
-        cargarHistorialAsistencia();
+        try {
+            // Consultar el estado actualizado del evento
+            const { data: eventoEstado, error } = await supabaseClient
+                .from("eventos")
+                .select("estado")
+                .eq("id", eventoActualId)
+                .single();
+
+            if (error) throw error;
+
+            // Actualizar el indicador visual
+            actualizarEstadoEvento(eventoEstado.estado);
+
+            // Detener la cámara si el evento ya no está en curso
+            if (eventoEstado.estado !== "en_curso" && lectorQR) {
+                await detenerEscaner();
+            }
+
+            await cargarPanelAsistencia();
+            await cargarHistorialAsistencia();
+
+        } catch (error) {
+            console.error("Error verificando el estado del evento:", error);
+        }
     }
 }, 10000);
+
 
 </script>
 
