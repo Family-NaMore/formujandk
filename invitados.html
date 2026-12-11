@@ -743,10 +743,31 @@ async function iniciarEscaner() {
 
     try {
         if (!eventoActualId) {
-            throw new Error("Primero debes cargar un evento.");
-        }
+    throw new Error("Primero debes cargar un evento.");
+}
 
-        if (lectorQR) return;
+// Consultar el estado actual del evento
+const { data: eventoEstado, error: errorEstado } = await supabaseClient
+    .from("eventos")
+    .select("estado")
+    .eq("id", eventoActualId)
+    .single();
+
+if (errorEstado) throw errorEstado;
+
+if (eventoEstado.estado === "proximo") {
+    throw new Error("El evento todavía no ha comenzado.");
+}
+
+if (eventoEstado.estado === "finalizado") {
+    throw new Error("El evento ya ha finalizado.");
+}
+
+if (eventoEstado.estado !== "en_curso") {
+    throw new Error("El evento no está habilitado para asistencia.");
+}
+
+if (lectorQR) return;
 
         lectorQR = new Html5Qrcode("lectorQR");
 
@@ -804,11 +825,31 @@ async function procesarCodigoQR(codigo) {
     ultimoQR = codigo;
     ultimoTiempoQR = Date.now();
 
-    try {
+        try {
+        // Consultar el estado actual del evento en Supabase
+        const { data: eventoEstado, error: errorEstado } = await supabaseClient
+            .from("eventos")
+            .select("estado")
+            .eq("id", eventoActualId)
+            .single();
+
+        if (errorEstado) throw errorEstado;
+
+        if (eventoEstado.estado === "proximo") {
+            throw new Error("EL EVENTO TODAVÍA NO HA COMENZADO.");
+        }
+
+        if (eventoEstado.estado === "finalizado") {
+            throw new Error("EL EVENTO YA HA FINALIZADO. No se permiten registros.");
+        }
+
+        if (eventoEstado.estado !== "en_curso") {
+            throw new Error("El evento no está habilitado para registrar asistencia.");
+        }
+
         // Validar que el QR tenga formato UUID
         const uuidValido =
             /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
         if (!uuidValido.test(codigo.trim())) {
             throw new Error("Este código QR no pertenece a una invitación válida.");
         }
