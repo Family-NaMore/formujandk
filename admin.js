@@ -284,7 +284,7 @@ const botonCompartir = document.createElement("button");
 
             botonCompartir.onclick = async () => {
                 const enlace =
-                    "https://family-namore.github.io/formujandk/registro-invitacion.html?evento="
+                    "https://jandk-digital.github.io/formujandk/registro-invitacion.html?evento="
                     + encodeURIComponent(evento.id);
 
                 try {
@@ -1116,7 +1116,7 @@ async function eliminarFormulario(id) {
 // ===================================
 
 function obtenerEnlaceFormulario(id) {
-    return `https://family-namore.github.io/formujandk/formulario.html?id=${id}`;
+    return `https://jandk-digital.github.io/formujandk/formulario.html?id=${id}`;
 }
 
 function abrirFormulario(id) {
